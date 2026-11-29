@@ -1,16 +1,16 @@
 # scPCALinBench
 
-**How far do PCA and a linear model go in single-cell analysis?** A reproducible benchmark that re-implements standard single-cell tasks as "PCA + linear model" baselines and compares each with its published reference tool.
+**How far do PCA and a linear model go in single-cell analysis?** A reproducible benchmark of "PCA + linear model" baselines against published single-cell tools.
 
-**Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone proposal, 2026-11-29 · project skeleton and first task (clustering) in place
+**Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone proposal, 2026-11-29
 
 ## Project description
 
-New single-cell methods are increasingly deep-learning or foundation models. Yet many widely used tools are, at their core, PCA followed by a linear model, and recent benchmarks report that such baselines can match or beat deep models, for example in perturbation prediction (Ahlmann-Eltze et al., *Nat Methods* 2025, doi:10.1038/s41592-025-02772-6). scPCALinBench implements each task below as a short, readable Python baseline (NumPy, scikit-learn, AnnData), runs them in one workflow, and scores each against its reference tool.
+New single-cell methods are increasingly deep-learning models, yet many widely used tools are, at their core, PCA followed by a linear model, and a recent benchmark of perturbation prediction found that none of the deep models it tested beat simple linear baselines (Ahlmann-Eltze et al., *Nat Methods* 2025, doi:10.1038/s41592-025-02772-6). Here "PCA + linear model" means a linear dimension reduction (PCA or SVD) followed by a classical method without a neural network: a linear or generalised linear model, or a distance- or cluster-based step. The aim is to implement each task below as a short, readable Python baseline (NumPy, SciPy, scikit-learn), run them in one workflow, and score each against its reference tool.
 
 | Task | PCA + linear recipe | Reference tool |
 |---|---|---|
-| Clustering | PCA → k-means / GMM, or kNN graph → Leiden | Scanpy, Seurat, SC3 |
+| Clustering | PCA → k-means / GMM | Scanpy, Seurat (kNN graph → Leiden), SC3 |
 | Label transfer | project query into reference PCA → logistic regression / kNN | Seurat, Symphony |
 | Batch correction | per-cluster linear correction of PCs | Harmony, ComBat |
 | Perturbation detection | subtract control neighbours in PCA space → LDA | Mixscape |
@@ -22,7 +22,7 @@ These seven tasks form release `v1.0.0`. Trajectory (Slingshot), differential ab
 
 ## Scientific question
 
-Across standard single-cell tasks, how much of the performance of specialised and deep-learning tools is already reached by PCA followed by a linear model? For each task: does the baseline reproduce its reference tool on the same data, how sensitive is it to the number of PCs and variable genes, and where does it clearly fail? Deep models are not retrained; their scores are quoted from the cited benchmarks and labelled as such.
+Across standard single-cell tasks, how much of the performance of specialised and deep-learning tools is already reached by PCA followed by a linear model? For each task: how close does the baseline come to its reference tool on the same data, how sensitive is it to the number of PCs and variable genes, and where does it clearly fail? Metrics: adjusted Rand index (clustering), macro-F1 (label transfer), batch mixing vs. label conservation (batch correction), correlation of predicted vs. observed expression change (perturbations). Results are reported as the gap to the reference tool, not as pass or fail. Deep models are not retrained; their scores are quoted from the cited benchmarks.
 
 ## GitHub repo
 
@@ -32,14 +32,27 @@ Across standard single-cell tasks, how much of the performance of specialised an
 
 | Dataset | Used for | Identifier | License |
 |---|---|---|---|
-| 3k PBMCs (10x Genomics; 2,700 cells) | clustering, denoising | 10xgenomics.com/datasets, `pbmc3k` | CC BY 4.0 |
-| Human pancreas, scIB integration task (~16k cells) | label transfer, batch correction | doi:10.6084/m9.figshare.12420968 | CC BY 4.0 |
-| Norman 2019 Perturb-seq, scPerturb-harmonised (699 MB) | perturbation tasks | doi:10.5281/zenodo.13350497 | CC BY 4.0 |
+| 3k PBMCs, 10x Genomics (2,700 cells) | clustering, denoising | [10x dataset page](https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0) | CC BY 4.0 |
+| Human pancreas, scIB task (316 MB file) | label transfer, batch correction | doi:10.6084/m9.figshare.12420968 | CC BY 4.0 |
+| Norman 2019 Perturb-seq, scPerturb (699 MB file) | perturbation tasks | doi:10.5281/zenodo.13350497 | CC BY 4.0 |
 
-All data are public and third-party; none is stored in Git. `scripts/download_data.py` (`pixi run download`) fetches each file listed in `metadata/sources.tsv`, checks the provider md5 and the SHA-256 sums in `metadata/checksums.sha256`, and makes the raw files read-only.
+All data are public and third-party; none is stored in Git. `pixi run download` fetches the files listed in `metadata/sources.tsv`, verifies their checksums and makes them read-only.
 
-## Reproducibility plan (CBIO7501 lessons 02–12)
+## Reproduce the results
 
-The CBIO7501 project template layout, with a README per folder and the folder table in `docs/structure.md` (02–03); small commits, pull requests and a tagged release (04); every tool from `pixi.toml` + `pixi.lock`, plus a Docker image built from the lock file (05, 08); a Snakemake workflow with settings in `config/config.yaml` (09); a Quarto report that computes every number and figure at render time (06–07); `LICENSE`, `CITATION.cff`, `CONTRIBUTING.md`, `docs/decisions.md` and the *Reproduce* GitHub Action (11–12). One command, `pixi run reproduce`, rebuilds `results/` and `reports/` from a clean clone. Hardware and run time will be measured once the workflow runs.
+Requirements: [Pixi](https://pixi.prefix.dev/latest/) and an internet connection, on Linux or macOS (on Windows use WSL2).
 
-**Licenses:** code MIT; report text and figures CC BY 4.0; third-party data keep the licenses above. **Contact:** GitHub issues.
+```bash
+git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
+pixi run reproduce
+```
+
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads and verifies the raw data, runs the Snakemake workflow and renders the Quarto report `reports/scpcalinbench-report.html`. So far it covers clustering on PBMC 3k; hardware and run time will be measured as tasks are added. Folder guide: `docs/structure.md`.
+
+## Licenses
+
+Code: MIT (`LICENSE`). Report text and figures: CC BY 4.0. Third-party data keep the licenses listed above.
+
+## Contact
+
+Questions and problems: open an issue on GitHub.
