@@ -2,7 +2,7 @@
 
 **How far do PCA and a linear model go in single-cell analysis?** A reproducible benchmark that re-implements standard single-cell tasks as "PCA + linear model" baselines and compares each with its published reference tool.
 
-**Author:** Huifa Li (ORCID <https://orcid.org/0009-0009-5806-385X>) · CBIO7501 capstone proposal, 2026-11-29 · code not yet committed
+**Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone proposal, 2026-11-29 · code not yet committed
 
 ## Project description
 
@@ -36,10 +36,10 @@ Across standard single-cell tasks, how much of the performance of specialised an
 | Human pancreas, scIB integration task (~16k cells) | label transfer, batch correction | doi:10.6084/m9.figshare.12420968 | CC BY 4.0 |
 | Norman 2019 Perturb-seq, scPerturb-harmonised (699 MB) | perturbation tasks | doi:10.5281/zenodo.13350497 | CC BY 4.0 |
 
-All data are public and third-party; none is stored in Git. `scripts/download-data.sh` fetches each file listed in `metadata/sources.tsv`, verifies the provider md5, and records SHA-256 sums in `metadata/checksums.sha256`; raw files stay read-only.
+All data are public and third-party; none is stored in Git. `scripts/download_data.py` (`pixi run download`) fetches each file listed in `metadata/sources.tsv`, checks the provider md5 and the SHA-256 sums in `metadata/checksums.sha256`, and makes the raw files read-only.
 
 ## Reproducibility plan (CBIO7501 lessons 02–12)
 
-Course template layout with a README per folder (02–03); small commits, pull requests and a tagged release (04); every tool from `pixi.toml` + `pixi.lock`, plus a Docker image built from the lock file (05, 08); a Snakemake workflow with settings in `config/config.yaml` (09); a Quarto report that computes every number and figure at render time (06–07); `LICENSE`, `CITATION.cff`, `docs/decisions.md` and the *Reproduce* GitHub Action (11–12). One command, `pixi run reproduce`, rebuilds `results/` and `reports/` from a clean clone. Hardware and run time will be measured once the workflow runs.
+The CBIO7501 project template layout, with a README per folder and the folder table in `docs/structure.md` (02–03); small commits, pull requests and a tagged release (04); every tool from `pixi.toml` + `pixi.lock`, plus a Docker image built from the lock file (05, 08); a Snakemake workflow with settings in `config/config.yaml` (09); a Quarto report that computes every number and figure at render time (06–07); `LICENSE`, `CITATION.cff`, `CONTRIBUTING.md`, `docs/decisions.md` and the *Reproduce* GitHub Action (11–12). One command, `pixi run reproduce`, rebuilds `results/` and `reports/` from a clean clone. Hardware and run time will be measured once the workflow runs.
 
 **Licenses:** code MIT; report text and figures CC BY 4.0; third-party data keep the licenses above. **Contact:** GitHub issues.
