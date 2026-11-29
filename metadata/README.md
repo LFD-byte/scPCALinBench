@@ -38,8 +38,8 @@ gene-barcode matrices, hg19). Files `matrix.mtx` (genes x cells counts),
 integration task of the scIB benchmark, file
 `human_pancreas_norm_complexBatch.h5ad`. Luecken et al. 2022, *Nature
 Methods* 19:41-50, <https://doi.org/10.1038/s41592-021-01336-8>; data at
-<https://doi.org/10.6084/m9.figshare.12420968>. License to confirm on the
-figshare record before the source is enabled (the README states CC BY 4.0).
+<https://doi.org/10.6084/m9.figshare.12420968> (316 MB). License: CC BY 4.0.
+The md5 in `sources.tsv` was copied from the figshare record on 2026-11-29.
 
 **norman2019** (planned: perturbation tasks): CRISPRa Perturb-seq of Norman
 et al. 2019, *Science* 365:786-793, as harmonised by scPerturb (Peidli et
