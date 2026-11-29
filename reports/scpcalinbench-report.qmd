@@ -1,0 +1,139 @@
+---
+title: "scPCALinBench"
+subtitle: "How far do PCA and a linear model go in single-cell analysis?"
+author: "Huifa Li"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    code-tools: true
+execute:
+  warning: false
+bibliography: references.bib
+jupyter: python3
+---
+
+## Question
+
+Across standard single-cell tasks, how much of the performance of specialised
+and deep-learning tools is already reached by PCA followed by a linear model
+[@ahlmanneltze2025]? This report covers the tasks implemented so far; every
+number, table and figure is computed from `results/` when the report is
+rendered.
+
+```{python}
+#| label: setup
+import sys
+
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scipy
+import sklearn
+import yaml
+from sklearn.metrics import adjusted_rand_score
+
+config = yaml.safe_load(open("config/config.yaml"))
+sources = pd.read_csv("metadata/sources.tsv", sep="\t").set_index("name").loc[config["sources"]].reset_index()
+metrics = pd.read_csv("results/metrics.tsv", sep="\t")
+clustering = config["clustering"]
+```
+
+## Data
+
+The workflow currently uses `{python} len(sources)` data source(s)
+(@tbl-sources); the first is the 10x Genomics PBMC 3k dataset [@pbmc3k].
+Sources, licenses and checksums are in `metadata/`.
+
+```{python}
+#| label: tbl-sources
+#| tbl-cap: "Data sources enabled in `config/config.yaml`."
+sources[["name", "identifier", "license"]]
+```
+
+## PCA
+
+Each dataset is filtered, normalised to
+`{python} f"{config['preprocess']['target_sum']:,}"` counts per cell,
+log-transformed and reduced to its
+`{python} f"{config['preprocess']['n_top_genes']:,}"` most variable genes
+before PCA (`scripts/preprocess.py`, `scripts/pca.py`).
+
+```{python}
+#| label: pca-variance
+variance = {d: pd.read_csv(f"results/pca/{d}_variance.tsv", sep="\t") for d in clustering["datasets"]}
+cells = {d: len(pd.read_csv(f"results/clustering/{d}_kmeans_pcs{clustering['n_pcs'][0]}.tsv", sep="\t"))
+         for d in clustering["datasets"]}
+first = clustering["datasets"][0]
+```
+
+For `{python} first` (`{python} f"{cells[first]:,}"` cells after filtering),
+the first `{python} len(variance[first])` PCs explain
+`{python} f"{variance[first]['cumulative'].iloc[-1]:.1%}"` of the variance of
+the selected genes (@fig-variance).
+
+```{python}
+#| label: fig-variance
+#| fig-cap: "Cumulative share of variance explained by the principal components. Dashed lines mark the numbers of PCs used for clustering."
+#| fig-alt: "Line chart of the cumulative share of variance explained (y axis) against the number of principal components (x axis), one line per dataset. The line rises quickly over the first few components and then flattens. Vertical dashed lines mark the numbers of components used for clustering."
+fig, ax = plt.subplots(figsize=(6.5, 3.8))
+for dataset, table in variance.items():
+    ax.plot(table["pc"], table["cumulative"], linewidth=2, color="#2a78d6", label=dataset)
+for n in clustering["n_pcs"]:
+    ax.axvline(n, color="grey", linestyle="--", linewidth=0.8)
+ax.set_xlabel("Number of principal components")
+ax.set_ylabel("Cumulative variance explained")
+ax.grid(alpha=0.3)
+ax.legend(frameon=False)
+fig.tight_layout()
+plt.show()
+```
+
+## Clustering
+
+Baseline: k-means with `{python} clustering["n_clusters"]` clusters on the
+first PCs (`scripts/cluster_kmeans.py`). The comparison with the reference
+tool (Scanpy: kNN graph and Leiden) is not implemented yet; see
+`docs/decisions.md`.
+
+```{python}
+#| label: tbl-clustering
+#| tbl-cap: "Silhouette width of the k-means clusters, by dataset and number of PCs (higher means more compact, better separated clusters; values at different numbers of PCs are not directly comparable)."
+shown = metrics[(metrics["task"] == "clustering") & (metrics["metric"] == "silhouette")]
+shown.pivot(index="dataset", columns="n_pcs", values="value")
+```
+
+### Does the answer depend on the number of PCs?
+
+```{python}
+#| label: tbl-stability
+#| tbl-cap: "Agreement (adjusted Rand index) between the clusterings obtained with different numbers of PCs. 1 means identical clusters, 0 means agreement at chance level."
+labels = {n: pd.read_csv(f"results/clustering/{first}_kmeans_pcs{n}.tsv", sep="\t")["cluster"]
+          for n in clustering["n_pcs"]}
+ari = pd.DataFrame([[adjusted_rand_score(labels[a], labels[b]) for b in labels] for a in labels],
+                   index=pd.Index(labels, name="n_pcs"), columns=pd.Index(labels, name="n_pcs"))
+off_diagonal = ari.values[~np.eye(len(ari), dtype=bool)]
+ari.round(2)
+```
+
+For `{python} first`, the adjusted Rand index between any two of these
+clusterings lies between `{python} f"{off_diagonal.min():.2f}"` and
+`{python} f"{off_diagonal.max():.2f}"` (@tbl-stability).
+
+## Software
+
+```{python}
+#| label: versions
+print(f"Python {sys.version.split()[0]}, NumPy {np.__version__}, SciPy {scipy.__version__}, "
+      f"scikit-learn {sklearn.__version__}, pandas {pd.__version__}, matplotlib {matplotlib.__version__}")
+```
+
+The exact versions of every package are in `pixi.lock`.
+
+## References
+
+::: {#refs}
+:::

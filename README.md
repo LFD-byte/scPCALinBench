@@ -2,7 +2,7 @@
 
 **How far do PCA and a linear model go in single-cell analysis?** A reproducible benchmark that re-implements standard single-cell tasks as "PCA + linear model" baselines and compares each with its published reference tool.
 
-**Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone proposal, 2026-11-29 · code not yet committed
+**Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone proposal, 2026-11-29 · project skeleton and first task (clustering) in place
 
 ## Project description
 

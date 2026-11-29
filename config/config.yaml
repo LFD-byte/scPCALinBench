@@ -1,0 +1,29 @@
+# Settings for the scPCALinBench workflow (workflow/Snakefile). Change a
+# setting here, not in the code.
+
+# Raw data sources to download and verify (names from metadata/sources.tsv).
+# Add a source here when a task that needs it is enabled.
+sources:
+  - pbmc3k
+
+# Preprocessing shared by all tasks (scripts/preprocess.py)
+preprocess:
+  min_genes: 200       # drop cells with fewer detected genes
+  min_cells: 3         # drop genes detected in fewer cells
+  target_sum: 10000    # counts per cell after library-size normalisation
+  n_top_genes: 2000    # highly variable genes kept for PCA
+  max_value: 10        # clip scaled expression values
+
+# PCA shared by all tasks (scripts/pca.py)
+pca:
+  n_components: 50
+
+# Task: clustering (PCA -> k-means)
+clustering:
+  datasets:
+    - pbmc3k
+  n_clusters: 8        # PBMC 3k is usually described with about 8 cell types
+  seed: 0              # k-means starts from random centres
+  # The sensitivity question: how do the results depend on the number of PCs?
+  # The task runs once per value; none may exceed pca.n_components.
+  n_pcs: [10, 20, 30, 50]

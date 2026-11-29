@@ -1,0 +1,100 @@
+# scPCALinBench with Snakemake: preprocessing and PCA shared by all tasks,
+# then one group of rules per task. Each task writes metrics rows in the same
+# format; `collect_metrics` joins them into results/metrics.tsv.
+#
+# Run from the project folder:  pixi run run-snakemake
+# (or: pixi run snakemake --cores 4)
+#
+# To add a task: write scripts/<task>.py, add its settings to
+# config/config.yaml, add its rules below and its metrics files to METRICS.
+
+
+configfile: "config/config.yaml"
+
+
+PRE = config["preprocess"]
+CLUSTERING = config["clustering"]
+
+# metrics files of every task, joined into results/metrics.tsv
+METRICS = expand(
+    "results/clustering/{dataset}_kmeans_pcs{n_pcs}.metrics.tsv",
+    dataset=CLUSTERING["datasets"],
+    n_pcs=CLUSTERING["n_pcs"],
+)
+
+
+wildcard_constraints:
+    dataset=r"[a-z0-9]+",
+    n_pcs=r"\d+",
+
+
+# 10x Genomics matrix folders (matrix.mtx, genes.tsv, barcodes.tsv) from
+# `pixi run download`. Datasets in other formats will need their own rule.
+rule preprocess:
+    input:
+        "data/raw/{dataset}/matrix.mtx",
+        "data/raw/{dataset}/genes.tsv",
+        "data/raw/{dataset}/barcodes.tsv",
+    output:
+        "data/processed/{dataset}/expr.npz",
+    log:
+        "results/logs/preprocess/{dataset}.log",
+    params:
+        min_genes=PRE["min_genes"],
+        min_cells=PRE["min_cells"],
+        target_sum=PRE["target_sum"],
+        n_top_genes=PRE["n_top_genes"],
+        max_value=PRE["max_value"],
+    shell:
+        "python scripts/preprocess.py --matrix-dir data/raw/{wildcards.dataset} --out {output} "
+        "--min-genes {params.min_genes} --min-cells {params.min_cells} "
+        "--target-sum {params.target_sum} --n-top-genes {params.n_top_genes} "
+        "--max-value {params.max_value} > {log} 2>&1"
+
+
+rule pca:
+    input:
+        "data/processed/{dataset}/expr.npz",
+    output:
+        pca="data/processed/{dataset}/pca.npz",
+        variance="results/pca/{dataset}_variance.tsv",
+    log:
+        "results/logs/pca/{dataset}.log",
+    params:
+        n_components=config["pca"]["n_components"],
+    shell:
+        "python scripts/pca.py --expr {input} --out {output.pca} --variance {output.variance} "
+        "--n-components {params.n_components} > {log} 2>&1"
+
+
+rule cluster_kmeans:
+    input:
+        "data/processed/{dataset}/pca.npz",
+    output:
+        clusters="results/clustering/{dataset}_kmeans_pcs{n_pcs}.tsv",
+        metrics="results/clustering/{dataset}_kmeans_pcs{n_pcs}.metrics.tsv",
+    log:
+        "results/logs/cluster_kmeans/{dataset}_pcs{n_pcs}.log",
+    params:
+        n_clusters=CLUSTERING["n_clusters"],
+        seed=CLUSTERING["seed"],
+    shell:
+        "python scripts/cluster_kmeans.py --pca {input} --dataset {wildcards.dataset} "
+        "--n-pcs {wildcards.n_pcs} --n-clusters {params.n_clusters} --seed {params.seed} "
+        "--clusters {output.clusters} --metrics {output.metrics} > {log} 2>&1"
+
+
+rule collect_metrics:
+    input:
+        METRICS,
+    output:
+        "results/metrics.tsv",
+    shell:
+        "python scripts/collect_metrics.py --out {output} {input}"
+
+
+rule all:
+    default_target: True
+    input:
+        "results/metrics.tsv",
+        expand("results/pca/{dataset}_variance.tsv", dataset=CLUSTERING["datasets"]),

@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "scPCALinBench: PCA + linear model baselines for single-cell analysis"
+abstract: "A reproducible benchmark that re-implements standard single-cell analysis tasks as PCA + linear model baselines and compares each with its published reference tool."
+type: software
+authors:
+  - given-names: "Huifa"
+    family-names: "Li"
+    email: "huifa.li@mbzuai.ac.ae"
+    orcid: "https://orcid.org/0009-0009-5806-385X"
+repository-code: "https://github.com/LFD-byte/scPCALinBench"
+license: MIT
+version: 0.1.0
+date-released: "2026-11-29"
+keywords:
+  - reproducibility
+  - single-cell
+  - PCA
+  - linear models
+  - benchmark
+references:
+  - type: article
+    title: "Deep-learning-based gene perturbation effect prediction does not yet outperform simple linear baselines"
+    authors:
+      - family-names: "Ahlmann-Eltze"
+        given-names: "Constantin"
+      - family-names: "Huber"
+        given-names: "Wolfgang"
+      - family-names: "Anders"
+        given-names: "Simon"
+    journal: "Nature Methods"
+    volume: 22
+    issue: 8
+    start: 1657
+    end: 1661
+    year: 2025
+    doi: "10.1038/s41592-025-02772-6"
