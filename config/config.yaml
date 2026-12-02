@@ -5,6 +5,7 @@
 sources:
   - pbmc3k
   - pancreas
+  - norman2019
 
 # How to read each dataset (scripts/sclinbench.py, read_dataset).
 datasets:
@@ -17,6 +18,15 @@ datasets:
     counts_layer: counts     # X of this file is already normalised; the counts are in this layer
     label_key: celltype      # cell annotation with the cell type
     batch_key: tech          # cell annotation with the sequencing technology
+  norman2019:
+    format: h5ad
+    path: data/raw/norman2019/NormanWeissman2019_filtered.h5ad
+    perturbation_key: perturbation   # cell annotation with the guide's target gene(s)
+    control: control                 # its value for control cells
+    separator: "_"                   # joins the two genes of a double perturbation
+    # cells kept per group (seeded), to bound memory; scripts/prepare.py
+    max_cells_per_group: 200
+    max_control_cells: 3000
 
 # Preprocessing shared by all tasks (scripts/prepare.py, scripts/pca.py)
 preprocess:
@@ -69,3 +79,18 @@ tasks:
     theta: 2.0                 # strength of the preference for mixed clusters
     ridge: 1.0                 # ridge penalty of the per-cluster regression
     knn_k: 30                  # neighbourhood size of the mixing and purity metrics
+  perturbation_strength:
+    datasets: [norman2019]
+    min_cells: 50              # perturbations with fewer cells are left out
+  perturbation_detection:
+    datasets: [norman2019]
+    min_cells: 50
+    knn_k: 20                  # nearest control cells that make a cell's local control
+    n_controls: 500            # control cells in each comparison
+    cv_folds: 5                # out-of-fold LDA scores
+    target_quantile: 0.95      # "target up" = above this quantile of control cells
+  perturbation_prediction:
+    datasets: [norman2019]
+    min_cells: 50
+    cv_folds: 5                # folds over single perturbations
+    ridge: 0.1                 # ridge penalty of the linear model

@@ -73,11 +73,35 @@ def top_variable_genes(lognorm, n_top):
 def scale(X, mean=None, std=None, max_value=10.0):
     """Centre and scale each gene, then clip. Pass `mean` and `std` to reuse
     the statistics of other cells (for example of a reference)."""
-    X = np.asarray(X, dtype=np.float64)
+    X = np.array(X, dtype=np.float64)  # a copy, then changed in place to keep memory down
     if mean is None:
         mean, std = X.mean(axis=0), X.std(axis=0, ddof=1)
         std = np.where(std > 0, std, 1.0)
-    return np.clip((X - mean) / std, None, max_value), mean, std
+    X -= mean
+    X /= std
+    np.minimum(X, max_value, out=X)
+    return X, mean, std
+
+
+# ------------------------------------------------------------ perturbations
+
+def targets(label, control, separator):
+    """The genes a perturbation label names: () for control cells,
+    ('KLF1',) for a single and ('KLF1', 'MAP2K6') for a double perturbation."""
+    return () if label == control else tuple(label.split(separator))
+
+
+def edistance(A, B):
+    """E-distance between two groups of cells with squared Euclidean distance,
+    as defined by scPerturb (Peidli et al. 2024): 2 x mean distance between the
+    groups minus the mean distances within each group (within a group divided
+    by N(N-1), the unbiased form). Written in closed form, so no matrix of all
+    pairwise distances is needed."""
+    def within(X):
+        n = len(X)
+        return (2 * n * (X**2).sum() - 2 * X.sum(axis=0) @ X.sum(axis=0)) / (n * (n - 1))
+    between = (A**2).sum(axis=1).mean() + (B**2).sum(axis=1).mean() - 2 * A.mean(axis=0) @ B.mean(axis=0)
+    return float(2 * between - within(A) - within(B))
 
 
 def fit_pca(X, n_components):
