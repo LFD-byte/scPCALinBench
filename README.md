@@ -47,7 +47,7 @@ git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
 pixi run reproduce
 ```
 
-`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads and verifies the raw data, runs the Snakemake workflow and renders the Quarto report `reports/scpcalinbench-report.html`. So far it covers clustering, label transfer and batch correction (PBMC 3k and pancreas data), each with its reference tools in Python; hardware and run time will be measured as tasks are added. Folder guide: `docs/structure.md`.
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads and verifies the raw data, runs the Snakemake workflow and renders the Quarto report `reports/scpcalinbench-report.html`. So far it covers clustering, label transfer and batch correction (PBMC 3k and pancreas data) and perturbation strength, detection and prediction (Norman 2019); hardware and run time will be measured as tasks are added. Folder guide: `docs/structure.md`.
 
 ## Licenses
 

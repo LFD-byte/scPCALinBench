@@ -41,7 +41,7 @@ Methods* 19:41-50, <https://doi.org/10.1038/s41592-021-01336-8>; data at
 <https://doi.org/10.6084/m9.figshare.12420968> (316 MB). License: CC BY 4.0.
 The md5 in `sources.tsv` was copied from the figshare record on 2026-11-29.
 
-**norman2019** (planned: perturbation tasks): CRISPRa Perturb-seq of Norman
+**norman2019** (perturbation strength, detection and prediction): CRISPRa Perturb-seq of Norman
 et al. 2019, *Science* 365:786-793, as harmonised by scPerturb (Peidli et
 al. 2024, *Nature Methods* 21:531-540,
 <https://doi.org/10.1038/s41592-023-02144-y>), file
