@@ -19,7 +19,12 @@ configfile: CONFIG
 
 
 TASKS = config["tasks"]
-HVG = config["n_top_genes"]
+# `grid=headline` (default): only the headline number of variable genes;
+# `grid=full` (pixi run sensitivity): every number in `n_top_genes`.
+GRID = config.get("grid", "headline")
+if GRID not in ("headline", "full"):
+    raise ValueError(f"grid must be 'headline' or 'full', not {GRID!r}")
+HVG = config["n_top_genes"] if GRID == "full" else [config["headline"]["n_top_genes"]]
 
 
 def metrics(task, kinds=("baseline", "reference")):
