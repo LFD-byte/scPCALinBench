@@ -103,6 +103,11 @@ def download(url, dest, attempts=3):
                     if total and done * 10 // total > shown:  # progress every 10%
                         shown = done * 10 // total
                         print(f"  {done / 1e6:.0f} of {total / 1e6:.0f} MB", flush=True)
+                # A server can answer without sending the file (for example a page that
+                # asks a browser to prove it is not a robot): say so instead of saving it.
+                if done == 0 or response.status not in (None, 200):
+                    sys.exit(f"ERROR {url}: no file received (HTTP status {response.status}, {done} bytes, "
+                             f"final address {response.url}).\nResponse headers:\n{response.headers}")
             return
         except (OSError, http.client.HTTPException) as err:  # network hiccup: wait and try again
             if attempt == attempts:
@@ -178,7 +183,7 @@ def main():
                 print(f"{source['name']}: recording checksums", flush=True)
                 for name in fetch(source, tmp):
                     recorded[name] = digest(ROOT / name, "sha256")
-        write_checksums(recorded)
+                write_checksums(recorded)  # after every source, so one failure does not lose the others
         print(f"Wrote {CHECKSUMS.relative_to(ROOT)}: review and commit it")
 
     # only the files of the enabled sources are checked

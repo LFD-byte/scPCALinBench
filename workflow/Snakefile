@@ -1,89 +1,183 @@
-# scPCALinBench with Snakemake: preprocessing and PCA shared by all tasks,
-# then one group of rules per task. Each task writes metrics rows in the same
-# format; `collect_metrics` joins them into results/metrics.tsv.
+# scPCALinBench with Snakemake: preparation and PCA shared by all tasks,
+# then two rules per task: the PCA + linear baselines and the reference tools.
+# Every rule writes metrics rows in the same format; `collect_metrics` joins
+# them into results/metrics.tsv.
 #
 # Run from the project folder:  pixi run run-snakemake
 # (or: pixi run snakemake --cores 4)
 #
-# To add a task: write scripts/<task>.py, add its settings to
-# config/config.yaml, add its rules below and its metrics files to METRICS.
+# Each task runs once per dataset and per number of variable genes; the
+# numbers of PCs and the seeds are looped over inside the scripts.
+#
+# To add a task: write scripts/<task>.py (and scripts/ref_<task>.py), add its
+# settings to config/config.yaml and its rules and metrics files below.
+
+CONFIG = "config/config.yaml"
 
 
-configfile: "config/config.yaml"
+configfile: CONFIG
 
 
-PRE = config["preprocess"]
-CLUSTERING = config["clustering"]
+TASKS = config["tasks"]
+HVG = config["n_top_genes"]
 
-# metrics files of every task, joined into results/metrics.tsv
-METRICS = expand(
-    "results/clustering/{dataset}_kmeans_pcs{n_pcs}.metrics.tsv",
-    dataset=CLUSTERING["datasets"],
-    n_pcs=CLUSTERING["n_pcs"],
-)
+
+def metrics(task, kinds=("baseline", "reference")):
+    return expand("results/{task}/{dataset}_hvg{hvg}.{kind}.tsv", task=task, dataset=TASKS[task]["datasets"],
+                  hvg=HVG, kind=kinds)
+
+
+METRICS = metrics("clustering") + metrics("label_transfer") + metrics("batch_correction")
+DATASETS = sorted({dataset for task in TASKS.values() for dataset in task["datasets"]})
 
 
 wildcard_constraints:
     dataset=r"[a-z0-9]+",
-    n_pcs=r"\d+",
+    hvg=r"\d+",
 
 
-# 10x Genomics matrix folders (matrix.mtx, genes.tsv, barcodes.tsv) from
-# `pixi run download`. Datasets in other formats will need their own rule.
-rule preprocess:
+# The raw files come from `pixi run download`; the config file is an input of
+# every rule, so that a changed setting reruns the steps that read it.
+rule prepare:
     input:
-        "data/raw/{dataset}/matrix.mtx",
-        "data/raw/{dataset}/genes.tsv",
-        "data/raw/{dataset}/barcodes.tsv",
+        raw=lambda wildcards: config["datasets"][wildcards.dataset]["path"],
+        config=CONFIG,
     output:
-        "data/processed/{dataset}/expr.npz",
+        "data/processed/{dataset}/lognorm.h5ad",
     log:
-        "results/logs/preprocess/{dataset}.log",
-    params:
-        min_genes=PRE["min_genes"],
-        min_cells=PRE["min_cells"],
-        target_sum=PRE["target_sum"],
-        n_top_genes=PRE["n_top_genes"],
-        max_value=PRE["max_value"],
+        "results/logs/prepare/{dataset}.log",
     shell:
-        "python scripts/preprocess.py --matrix-dir data/raw/{wildcards.dataset} --out {output} "
-        "--min-genes {params.min_genes} --min-cells {params.min_cells} "
-        "--target-sum {params.target_sum} --n-top-genes {params.n_top_genes} "
-        "--max-value {params.max_value} > {log} 2>&1"
+        "python scripts/prepare.py --dataset {wildcards.dataset} --config {input.config} --out {output} > {log} 2>&1"
 
 
 rule pca:
     input:
-        "data/processed/{dataset}/expr.npz",
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
     output:
-        pca="data/processed/{dataset}/pca.npz",
-        variance="results/pca/{dataset}_variance.tsv",
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        variance="results/pca/{dataset}_hvg{hvg}_variance.tsv",
     log:
-        "results/logs/pca/{dataset}.log",
-    params:
-        n_components=config["pca"]["n_components"],
+        "results/logs/pca/{dataset}_hvg{hvg}.log",
     shell:
-        "python scripts/pca.py --expr {input} --out {output.pca} --variance {output.variance} "
-        "--n-components {params.n_components} > {log} 2>&1"
+        "python scripts/pca.py --lognorm {input.lognorm} --n-top-genes {wildcards.hvg} --config {input.config} "
+        "--out {output.pca} --variance {output.variance} > {log} 2>&1"
 
 
-rule cluster_kmeans:
+# ---------------------------------------------------------------- clustering
+def has_batches(dataset):
+    return bool(config["datasets"][dataset].get("batch_key"))
+
+
+def cluster_inputs(wildcards):
+    """The PCs, plus the batch-corrected PCs for datasets with batches."""
+    files = {"pca": f"data/processed/{wildcards.dataset}/hvg{wildcards.hvg}/pca.h5ad", "config": CONFIG}
+    if has_batches(wildcards.dataset):
+        files["corrected"] = f"data/processed/{wildcards.dataset}/hvg{wildcards.hvg}/pca_corrected.h5ad"
+    return files
+
+
+def corrected_option(wildcards, input):
+    return f"--corrected {input.corrected}" if has_batches(wildcards.dataset) else ""
+
+
+rule correct:
     input:
-        "data/processed/{dataset}/pca.npz",
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        config=CONFIG,
     output:
-        clusters="results/clustering/{dataset}_kmeans_pcs{n_pcs}.tsv",
-        metrics="results/clustering/{dataset}_kmeans_pcs{n_pcs}.metrics.tsv",
+        "data/processed/{dataset}/hvg{hvg}/pca_corrected.h5ad",
     log:
-        "results/logs/cluster_kmeans/{dataset}_pcs{n_pcs}.log",
-    params:
-        n_clusters=CLUSTERING["n_clusters"],
-        seed=CLUSTERING["seed"],
+        "results/logs/correct/{dataset}_hvg{hvg}.log",
     shell:
-        "python scripts/cluster_kmeans.py --pca {input} --dataset {wildcards.dataset} "
-        "--n-pcs {wildcards.n_pcs} --n-clusters {params.n_clusters} --seed {params.seed} "
-        "--clusters {output.clusters} --metrics {output.metrics} > {log} 2>&1"
+        "python scripts/correct.py --pca {input.pca} --config {input.config} --out {output} > {log} 2>&1"
 
 
+rule cluster:
+    input:
+        unpack(cluster_inputs),
+    output:
+        "results/clustering/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/clustering/{dataset}_hvg{hvg}.baseline.log",
+    params:
+        corrected=corrected_option,
+    shell:
+        "python scripts/cluster.py --pca {input.pca} {params.corrected} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+rule ref_cluster:
+    input:
+        unpack(cluster_inputs),
+    output:
+        "results/clustering/{dataset}_hvg{hvg}.reference.tsv",
+    log:
+        "results/logs/clustering/{dataset}_hvg{hvg}.reference.log",
+    params:
+        corrected=corrected_option,
+    shell:
+        "python scripts/ref_cluster.py --pca {input.pca} {params.corrected} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+# ------------------------------------------------------------ label transfer
+rule label_transfer:
+    input:
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/label_transfer/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/label_transfer/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/label_transfer.py --lognorm {input.lognorm} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+rule ref_label_transfer:
+    input:
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/label_transfer/{dataset}_hvg{hvg}.reference.tsv",
+    log:
+        "results/logs/label_transfer/{dataset}_hvg{hvg}.reference.log",
+    shell:
+        "python scripts/ref_label_transfer.py --lognorm {input.lognorm} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+# ---------------------------------------------------------- batch correction
+rule batch_correct:
+    input:
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        config=CONFIG,
+    output:
+        "results/batch_correction/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/batch_correction/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/batch_correct.py --pca {input.pca} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+rule ref_batch_correct:
+    input:
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/batch_correction/{dataset}_hvg{hvg}.reference.tsv",
+    log:
+        "results/logs/batch_correction/{dataset}_hvg{hvg}.reference.log",
+    shell:
+        "python scripts/ref_batch_correct.py --pca {input.pca} --lognorm {input.lognorm} "
+        "--dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} --config {input.config} "
+        "--metrics {output} > {log} 2>&1"
+
+
+# ------------------------------------------------------------------- results
 rule collect_metrics:
     input:
         METRICS,
@@ -97,4 +191,4 @@ rule all:
     default_target: True
     input:
         "results/metrics.tsv",
-        expand("results/pca/{dataset}_variance.tsv", dataset=CLUSTERING["datasets"]),
+        expand("results/pca/{dataset}_hvg{hvg}_variance.tsv", dataset=DATASETS, hvg=HVG),

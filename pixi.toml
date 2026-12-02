@@ -22,6 +22,11 @@ matplotlib = ">=3.9"
 pyyaml = ">=6.0.3,<7"
 snakemake = ">=9.27.1,<10"
 graphviz = ">=14.1.2,<15"   # draws docs/rulegraph.svg
+anndata = ">=0.13.4,<0.14"
+scanpy = ">=1.13.0,<2"
+leidenalg = ">=0.12.0,<0.13"
+python-igraph = ">=1.0.0,<2"
+harmonypy = ">=2.1.0,<3"
 
 [tasks]
 check = { cmd = "python --version && quarto --version && snakemake --version", description = "Check that the tools work" }
