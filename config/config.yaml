@@ -43,6 +43,15 @@ tasks:
     n_clusters_unlabelled: 8   # for datasets without annotated cell types (PBMC 3k)
     n_neighbors: 15            # reference: Scanpy kNN graph
     leiden_resolution: 1.0     # reference: Scanpy's default
+    # reference, matched version: search the Leiden resolution that gives the
+    # baselines' number of clusters (bisection on a log scale)
+    resolution_search:
+      low: 0.01
+      high: 5.0
+      max_steps: 12
+    # Datasets with a `batch` annotation are clustered twice: on the PCs as
+    # they are, and on the PCs corrected by the batch-correction baseline
+    # (scripts/correct.py).
   label_transfer:
     datasets: [pancreas]
     logreg_C: 1.0              # inverse regularisation strength (scikit-learn default)

@@ -65,30 +65,60 @@ rule pca:
 
 
 # ---------------------------------------------------------------- clustering
-rule cluster:
+def has_batches(dataset):
+    return bool(config["datasets"][dataset].get("batch_key"))
+
+
+def cluster_inputs(wildcards):
+    """The PCs, plus the batch-corrected PCs for datasets with batches."""
+    files = {"pca": f"data/processed/{wildcards.dataset}/hvg{wildcards.hvg}/pca.h5ad", "config": CONFIG}
+    if has_batches(wildcards.dataset):
+        files["corrected"] = f"data/processed/{wildcards.dataset}/hvg{wildcards.hvg}/pca_corrected.h5ad"
+    return files
+
+
+def corrected_option(wildcards, input):
+    return f"--corrected {input.corrected}" if has_batches(wildcards.dataset) else ""
+
+
+rule correct:
     input:
         pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
         config=CONFIG,
+    output:
+        "data/processed/{dataset}/hvg{hvg}/pca_corrected.h5ad",
+    log:
+        "results/logs/correct/{dataset}_hvg{hvg}.log",
+    shell:
+        "python scripts/correct.py --pca {input.pca} --config {input.config} --out {output} > {log} 2>&1"
+
+
+rule cluster:
+    input:
+        unpack(cluster_inputs),
     output:
         "results/clustering/{dataset}_hvg{hvg}.baseline.tsv",
     log:
         "results/logs/clustering/{dataset}_hvg{hvg}.baseline.log",
+    params:
+        corrected=corrected_option,
     shell:
-        "python scripts/cluster.py --pca {input.pca} --dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} "
-        "--config {input.config} --metrics {output} > {log} 2>&1"
+        "python scripts/cluster.py --pca {input.pca} {params.corrected} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
 
 
 rule ref_cluster:
     input:
-        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
-        config=CONFIG,
+        unpack(cluster_inputs),
     output:
         "results/clustering/{dataset}_hvg{hvg}.reference.tsv",
     log:
         "results/logs/clustering/{dataset}_hvg{hvg}.reference.log",
+    params:
+        corrected=corrected_option,
     shell:
-        "python scripts/ref_cluster.py --pca {input.pca} --dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} "
-        "--config {input.config} --metrics {output} > {log} 2>&1"
+        "python scripts/ref_cluster.py --pca {input.pca} {params.corrected} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
 
 
 # ------------------------------------------------------------ label transfer
