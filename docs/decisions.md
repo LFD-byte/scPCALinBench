@@ -57,3 +57,21 @@
 - 2026-12-02: the code of this stage was developed and tested on simulated data, because
   the data hosts could not be reached from the development workspace. All reported numbers
   come from `pixi run reproduce` on the real data.
+- 2026-12-02: first real-data run (11 min 24 s on the author's Mac): Leiden at Scanpy's
+  default resolution made about 49 clusters for 14 cell types, and the ARI and NMI ranked the
+  methods in opposite order. Clustering is therefore also compared at equal numbers of
+  clusters: `scanpy_leiden_matched` searches the resolution (bisection on a log scale) that
+  gives the baselines' number of clusters. The default-resolution run is kept as published
+  default behaviour.
+- 2026-12-02: on the pancreas data, clustering of the uncorrected PCs partly separates the
+  sequencing technologies. Datasets with batches are now clustered twice: on the PCs as they
+  are and on the PCs corrected by the batch-correction baseline (`scripts/correct.py`,
+  first seed, all 50 PCs corrected at once; a task using n PCs takes the first n columns).
+  The correction used is the PCA + linear one, so the whole clustering pipeline stays within
+  the baseline family; Harmony is not used here.
+- 2026-12-02: ComBat (Scanpy) warns of a division by zero for genes without variance within
+  a batch. Its output is used as it is.
+- 2026-12-02: figshare.com/ndownloader answers scripts with a firewall challenge (HTTP 202,
+  no file). The pancreas data are downloaded from ndownloader.figshare.com, the address that
+  the figshare API gives for the file; size and md5 match the published values.
+

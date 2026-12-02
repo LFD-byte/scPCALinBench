@@ -42,28 +42,39 @@ HVG, PCS = config["headline"]["n_top_genes"], config["headline"]["n_pcs"]
 KINDS = {"baseline": "PCA + linear baseline", "reference": "reference tool", "control": "control"}
 
 
-def headline(task, dataset, names):
+def select(task, dataset, subset=None):
+    """Rows of one task and dataset; `subset` picks the PCs that were
+    clustered (`uncorrected` or `corrected`)."""
+    rows = metrics[(metrics["task"] == task) & (metrics["dataset"] == dataset)]
+    return rows if subset is None else rows[rows["subset"] == subset]
+
+
+def headline(task, dataset, names, subset=None):
     """Mean and standard deviation over seeds (and query batches) at the
     headline settings: one row per method, one pair of columns per metric."""
-    rows = metrics[(metrics["task"] == task) & (metrics["dataset"] == dataset) & (metrics["n_top_genes"] == HVG)
-                   & (metrics["n_pcs"] == PCS) & metrics["metric"].isin(names)]
+    rows = select(task, dataset, subset)
+    rows = rows[(rows["n_top_genes"] == HVG) & (rows["n_pcs"] == PCS) & rows["metric"].isin(names)]
     table = rows.groupby(["kind", "method", "metric"])["value"].agg(["mean", "std"]).unstack("metric")
     table = table.swaplevel(axis=1)[[(name, stat) for name in names for stat in ("mean", "std")]]
     return table.rename(index=KINDS, level="kind").round(3)
 
 
-def gap(task, dataset, name):
-    """Best baseline minus best reference tool, on the headline settings."""
-    rows = metrics[(metrics["task"] == task) & (metrics["dataset"] == dataset) & (metrics["n_top_genes"] == HVG)
-                   & (metrics["n_pcs"] == PCS) & (metrics["metric"] == name)]
+def gap(task, dataset, name, subset=None, references=None):
+    """Best baseline minus best reference tool, on the headline settings.
+    `references` limits the reference tools compared."""
+    rows = select(task, dataset, subset)
+    rows = rows[(rows["n_top_genes"] == HVG) & (rows["n_pcs"] == PCS) & (rows["metric"] == name)]
+    if references is not None:
+        rows = rows[(rows["kind"] != "reference") | rows["method"].isin(references)]
     best = rows.groupby(["kind", "method"])["value"].mean().groupby("kind").max()
     return best["baseline"] - best["reference"]
 
 
-def sensitivity(task, dataset, name, ax):
+def sensitivity(task, dataset, name, ax, subset=None):
     """Mean of one metric against the number of PCs; one line per method and
     number of variable genes."""
-    rows = metrics[(metrics["task"] == task) & (metrics["dataset"] == dataset) & (metrics["metric"] == name)]
+    rows = select(task, dataset, subset)
+    rows = rows[rows["metric"] == name]
     mean = rows.groupby(["kind", "method", "n_top_genes", "n_pcs"])["value"].mean().reset_index()
     colours = dict(zip(sorted(mean["method"].unique()), plt.cm.tab10.colors))
     styles = dict(zip(sorted(mean["n_top_genes"].unique()), [":", "-", "--", "-."]))
@@ -123,21 +134,32 @@ plt.show()
 
 Baselines: k-means and a Gaussian mixture on the first PCs
 (`scripts/cluster.py`), given the number of annotated cell types. Reference:
-Scanpy's [@wolf2018] kNN graph and Leiden at resolution
-`{python} config["tasks"]["clustering"]["leiden_resolution"]`
-(`scripts/ref_cluster.py`), which chooses the number of clusters itself. The
-clusters are compared with the annotated cell types of the pancreas data by
-adjusted Rand index (ARI) and normalised mutual information (NMI); 1 is
-perfect agreement, 0 is chance level for the ARI.
+Scanpy's [@wolf2018] kNN graph and Leiden (`scripts/ref_cluster.py`), in two
+versions: at Scanpy's default resolution
+(`{python} config["tasks"]["clustering"]["leiden_resolution"]`), where Leiden
+chooses the number of clusters itself, and at the resolution that gives the
+same number of clusters as the baselines (`scanpy_leiden_matched`). Only the
+matched version compares the methods on equal terms: the adjusted Rand index
+(ARI) penalises splitting a cell type into many clusters, the normalised
+mutual information (NMI) much less.
+
+The pancreas data come from several sequencing technologies, so a clustering
+of the PCs as they are partly finds technologies rather than cell types. Every
+method therefore also clusters the PCs after batch correction by the PCA +
+linear baseline of the batch-correction task (`scripts/correct.py`).
 
 ```{python}
 #| label: tbl-clustering
-#| tbl-cap: "Clustering of the pancreas data against the annotated cell types, at the headline settings."
-headline("clustering", "pancreas", ["ari", "nmi", "n_clusters"])
+#| tbl-cap: "Clustering of the pancreas data against the annotated cell types, at the headline settings, on the batch-corrected PCs (top) and on the PCs as they are (bottom). ARI: 1 is perfect agreement, 0 is chance level."
+pd.concat({space: headline("clustering", "pancreas", ["ari", "nmi", "n_clusters"], subset=space)
+           for space in ["corrected", "uncorrected"]}, names=["PCs"])
 ```
 
-The best baseline differs from the reference tool by
-`{python} f"{gap('clustering', 'pancreas', 'ari'):+.3f}"` ARI
+On the corrected PCs, the best baseline differs from Leiden at the same
+number of clusters by
+`{python} f"{gap('clustering', 'pancreas', 'ari', 'corrected', ['scanpy_leiden_matched']):+.3f}"`
+ARI, and on the uncorrected PCs by
+`{python} f"{gap('clustering', 'pancreas', 'ari', 'uncorrected', ['scanpy_leiden_matched']):+.3f}"`
 (@tbl-clustering; positive means the baseline is better). PBMC 3k has no
 annotated cell types, so only the silhouette width can be reported for it
 (@tbl-clustering-pbmc); it measures how compact the clusters are, not whether
@@ -195,14 +217,14 @@ headline("batch_correction", "pancreas", ["batch_entropy", "label_purity", "ari_
 
 ```{python}
 #| label: fig-sensitivity
-#| fig-cap: "Main metric of each task against the number of principal components, for every method (colour) and number of variable genes (dotted: 1,000; solid: 2,000; dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies."
+#| fig-cap: "Main metric of each task against the number of principal components, for every method (colour) and number of variable genes (dotted: 1,000; solid: 2,000; dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies. Clustering is shown on the batch-corrected PCs."
 #| fig-alt: "Four line charts side by side sharing the x axis, number of principal components (10, 20, 30, 50). Panels: clustering ARI, label transfer macro-F1, batch entropy and label purity after batch correction. Each panel has one coloured line per method and one line style per number of variable genes."
-panels = [("clustering", "ari", "Clustering: ARI"), ("label_transfer", "macro_f1", "Label transfer: macro-F1"),
+panels = [("clustering", "ari", "Clustering (corrected PCs): ARI"), ("label_transfer", "macro_f1", "Label transfer: macro-F1"),
           ("batch_correction", "batch_entropy", "Batch correction: batch entropy"),
           ("batch_correction", "label_purity", "Batch correction: label purity")]
 fig, axes = plt.subplots(1, 4, figsize=(15, 3.8), sharex=True)
 for ax, (task, name, title) in zip(axes, panels):
-    sensitivity(task, "pancreas", name, ax)
+    sensitivity(task, "pancreas", name, ax, subset="corrected" if task == "clustering" else None)
     ax.set_title(title, fontsize=10)
     ax.legend(frameon=False, fontsize=7)
 fig.tight_layout()
