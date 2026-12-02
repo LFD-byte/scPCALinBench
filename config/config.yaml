@@ -2,28 +2,61 @@
 # setting here, not in the code.
 
 # Raw data sources to download and verify (names from metadata/sources.tsv).
-# Add a source here when a task that needs it is enabled.
 sources:
   - pbmc3k
+  - pancreas
 
-# Preprocessing shared by all tasks (scripts/preprocess.py)
+# How to read each dataset (scripts/sclinbench.py, read_dataset).
+datasets:
+  pbmc3k:
+    format: 10x_mtx
+    path: data/raw/pbmc3k
+  pancreas:
+    format: h5ad
+    path: data/raw/pancreas/human_pancreas_norm_complexBatch.h5ad
+    counts_layer: counts     # X of this file is already normalised; the counts are in this layer
+    label_key: celltype      # cell annotation with the cell type
+    batch_key: tech          # cell annotation with the sequencing technology
+
+# Preprocessing shared by all tasks (scripts/prepare.py, scripts/pca.py)
 preprocess:
   min_genes: 200       # drop cells with fewer detected genes
   min_cells: 3         # drop genes detected in fewer cells
   target_sum: 10000    # counts per cell after library-size normalisation
-  n_top_genes: 2000    # highly variable genes kept for PCA
   max_value: 10        # clip scaled expression values
 
-# PCA shared by all tasks (scripts/pca.py)
 pca:
-  n_components: 50
+  n_components: 50     # PCs computed once; the tasks use the first n of them
 
-# Task: clustering (PCA -> k-means)
-clustering:
-  datasets:
-    - pbmc3k
-  n_clusters: 8        # PBMC 3k is usually described with about 8 cell types
-  seed: 0              # k-means starts from random centres
-  # The sensitivity question: how do the results depend on the number of PCs?
-  # The task runs once per value; none may exceed pca.n_components.
-  n_pcs: [10, 20, 30, 50]
+# The sensitivity question: how do the results depend on these choices?
+# Every task runs at every combination; `headline` is the one reported first.
+n_top_genes: [1000, 2000, 4000]   # highly variable genes kept for PCA
+n_pcs: [10, 20, 30, 50]           # none may exceed pca.n_components
+seeds: [0, 1, 2, 3, 4]            # for the steps that start from random values
+headline:
+  n_top_genes: 2000
+  n_pcs: 30
+
+tasks:
+  clustering:
+    datasets: [pbmc3k, pancreas]
+    n_clusters_unlabelled: 8   # for datasets without annotated cell types (PBMC 3k)
+    n_neighbors: 15            # reference: Scanpy kNN graph
+    leiden_resolution: 1.0     # reference: Scanpy's default
+  label_transfer:
+    datasets: [pancreas]
+    logreg_C: 1.0              # inverse regularisation strength (scikit-learn default)
+    knn_k: 15
+    # Reference (Scanpy ingest): its random steps are the approximate neighbour
+    # search and the solver start. One seed keeps the run time down; add more here.
+    ingest_seeds: [0]
+  batch_correction:
+    datasets: [pancreas]
+    # pca_cluster_linear; sigma, theta and ridge are Harmony's defaults
+    n_clusters: 50             # soft clusters
+    n_iter: 10                 # rounds of cluster-and-correct
+    n_inner: 20                # at most this many assignment updates per round
+    sigma: 0.1                 # width of the soft assignment
+    theta: 2.0                 # strength of the preference for mixed clusters
+    ridge: 1.0                 # ridge penalty of the per-cluster regression
+    knn_k: 30                  # neighbourhood size of the mixing and purity metrics
