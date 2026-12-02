@@ -37,3 +37,6 @@ report = { cmd = "quarto render reports/scpcalinbench-report.qmd", depends-on = 
 rulegraph = { cmd = "snakemake --rulegraph | dot -Tsvg > docs/rulegraph.svg", description = "Draw the workflow's rule graph" }
 # `reproduce` rebuilds every result from the raw data with one command.
 reproduce = [{ task = "report" }]
+
+[pypi-dependencies]
+scperturb = ">=0.1.0, <0.2"
