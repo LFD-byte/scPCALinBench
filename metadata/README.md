@@ -34,7 +34,7 @@ gene-barcode matrices, hg19). Files `matrix.mtx` (genes x cells counts),
 `genes.tsv` (Ensembl id, gene symbol) and `barcodes.tsv`. License: CC BY 4.0
 (10x Genomics datasets).
 
-**pancreas** (planned: label transfer, batch correction): human pancreas
+**pancreas** (clustering, label transfer, batch correction): human pancreas
 integration task of the scIB benchmark, file
 `human_pancreas_norm_complexBatch.h5ad`. Luecken et al. 2022, *Nature
 Methods* 19:41-50, <https://doi.org/10.1038/s41592-021-01336-8>; data at
