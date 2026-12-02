@@ -29,7 +29,7 @@ def metrics(task, kinds=("baseline", "reference")):
 
 METRICS = (metrics("clustering") + metrics("label_transfer") + metrics("batch_correction")
            + metrics("perturbation_strength") + metrics("perturbation_detection", kinds=["baseline"])
-           + metrics("perturbation_prediction", kinds=["baseline"]))
+           + metrics("perturbation_prediction", kinds=["baseline"]) + metrics("denoising", kinds=["baseline"]))
 DATASETS = sorted({dataset for task in TASKS.values() for dataset in task["datasets"]})
 
 
@@ -236,6 +236,20 @@ rule perturb_predict:
         "results/logs/perturbation_prediction/{dataset}_hvg{hvg}.baseline.log",
     shell:
         "python scripts/perturb_predict.py --lognorm {input.lognorm} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
+
+
+# ----------------------------------------------------------------- denoising
+rule denoise:
+    input:
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/denoising/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/denoising/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/denoise.py --lognorm {input.lognorm} --dataset {wildcards.dataset} "
         "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
 
 
