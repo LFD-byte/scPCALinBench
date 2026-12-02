@@ -103,4 +103,16 @@
 - 2026-12-03: the stage-2 code was tested on a simulated CRISPR activation screen. There
   the closed-form E-distance and scperturb's agreed to a relative difference of at most
   5e-6 (float32 PCs), and the null detection gave a separability of 0.50.
+- 2026-12-03: stage-2 results on the real Norman screen (11 min 11 s for the whole workflow):
+  236 perturbations with at least 50 cells (102 singles, 129 doubles), so the label format
+  assumed above holds. The stage-1 metrics were identical to the previous run (4,308 rows),
+  which confirms that the in-place `scale` changed no number.
+- 2026-12-03: denoising is scored by hiding 10% of the non-zero log-normalised values of
+  PBMC 3k and recovering them, five random maskings. Values are hidden in the log-normalised
+  matrix rather than in the counts, so the library sizes are not recomputed after masking;
+  this is a simplification. The variable genes are chosen after masking. Baselines: rank-k
+  reconstruction of the centred matrix (PCA) and ALRA's steps in NumPy (uncentred SVD,
+  per-gene threshold at the 0.001 quantile, rescaling, observed values put back). ALRA
+  itself (R) is not run; its rank is swept over the grid of PCs instead of chosen
+  automatically.
 
