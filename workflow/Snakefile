@@ -27,7 +27,9 @@ def metrics(task, kinds=("baseline", "reference")):
                   hvg=HVG, kind=kinds)
 
 
-METRICS = metrics("clustering") + metrics("label_transfer") + metrics("batch_correction")
+METRICS = (metrics("clustering") + metrics("label_transfer") + metrics("batch_correction")
+           + metrics("perturbation_strength") + metrics("perturbation_detection", kinds=["baseline"])
+           + metrics("perturbation_prediction", kinds=["baseline"]))
 DATASETS = sorted({dataset for task in TASKS.values() for dataset in task["datasets"]})
 
 
@@ -175,6 +177,66 @@ rule ref_batch_correct:
         "python scripts/ref_batch_correct.py --pca {input.pca} --lognorm {input.lognorm} "
         "--dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} --config {input.config} "
         "--metrics {output} > {log} 2>&1"
+
+
+# ------------------------------------------------------------- perturbations
+rule perturb_strength:
+    input:
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        metrics="results/perturbation_strength/{dataset}_hvg{hvg}.baseline.tsv",
+        edist="results/perturbation_strength/{dataset}_hvg{hvg}.edist.tsv",
+    log:
+        "results/logs/perturbation_strength/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/perturb_strength.py --pca {input.pca} --lognorm {input.lognorm} "
+        "--dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} --config {input.config} "
+        "--metrics {output.metrics} --edist {output.edist} > {log} 2>&1"
+
+
+rule ref_perturb_strength:
+    input:
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        edist="results/perturbation_strength/{dataset}_hvg{hvg}.edist.tsv",
+        config=CONFIG,
+    output:
+        "results/perturbation_strength/{dataset}_hvg{hvg}.reference.tsv",
+    log:
+        "results/logs/perturbation_strength/{dataset}_hvg{hvg}.reference.log",
+    shell:
+        "python scripts/ref_perturb_strength.py --pca {input.pca} --edist {input.edist} "
+        "--dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} --config {input.config} "
+        "--metrics {output} > {log} 2>&1"
+
+
+rule perturb_detect:
+    input:
+        pca="data/processed/{dataset}/hvg{hvg}/pca.h5ad",
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/perturbation_detection/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/perturbation_detection/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/perturb_detect.py --pca {input.pca} --lognorm {input.lognorm} "
+        "--dataset {wildcards.dataset} --n-top-genes {wildcards.hvg} --config {input.config} "
+        "--metrics {output} > {log} 2>&1"
+
+
+rule perturb_predict:
+    input:
+        lognorm="data/processed/{dataset}/lognorm.h5ad",
+        config=CONFIG,
+    output:
+        "results/perturbation_prediction/{dataset}_hvg{hvg}.baseline.tsv",
+    log:
+        "results/logs/perturbation_prediction/{dataset}_hvg{hvg}.baseline.log",
+    shell:
+        "python scripts/perturb_predict.py --lognorm {input.lognorm} --dataset {wildcards.dataset} "
+        "--n-top-genes {wildcards.hvg} --config {input.config} --metrics {output} > {log} 2>&1"
 
 
 # ------------------------------------------------------------------- results
