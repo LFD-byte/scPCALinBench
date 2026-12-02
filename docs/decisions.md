@@ -115,4 +115,13 @@
   per-gene threshold at the 0.001 quantile, rescaling, observed values put back). ALRA
   itself (R) is not run; its rank is swept over the grid of PCs instead of chosen
   automatically.
+- 2026-12-03: first complete run of all seven tasks (56 steps, 13 min 14 s on the author's
+  MacBook Pro, 4 cores). It reran every step because config/config.yaml changed, and the
+  5,544 metric rows of the six earlier tasks were identical to the previous run. Denoising:
+  the plain low-rank reconstruction recovers hidden values best by correlation (0.70 at rank
+  30), the ALRA steps by error (RMSE 0.87 against 1.37), and both are best at the smallest
+  rank tried (10). ALRA's thresholding kept only about a fifth of the true zeros below the
+  tolerance here, well short of what its authors report; whether this comes from the
+  simplified masking, the rank not being chosen automatically, or the implementation has not
+  been checked.
 
