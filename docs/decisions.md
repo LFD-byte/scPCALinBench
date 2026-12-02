@@ -62,7 +62,9 @@
   methods in opposite order. Clustering is therefore also compared at equal numbers of
   clusters: `scanpy_leiden_matched` searches the resolution (bisection on a log scale) that
   gives the baselines' number of clusters. The default-resolution run is kept as published
-  default behaviour.
+  default behaviour. Leiden never joins parts of the kNN graph that are not connected, so
+  when the graph falls apart (for example by technology) no resolution reaches the target;
+  the search then keeps the closest number, which is reported as `n_clusters`.
 - 2026-12-02: on the pancreas data, clustering of the uncorrected PCs partly separates the
   sequencing technologies. Datasets with batches are now clustered twice: on the PCs as they
   are and on the PCs corrected by the batch-correction baseline (`scripts/correct.py`,
@@ -74,4 +76,31 @@
 - 2026-12-02: figshare.com/ndownloader answers scripts with a firewall challenge (HTTP 202,
   no file). The pancreas data are downloaded from ndownloader.figshare.com, the address that
   the figshare API gives for the file; size and md5 match the published values.
+- 2026-12-03: stage 2 uses the Norman et al. 2019 CRISPR activation screen as harmonised
+  by scPerturb. At most 200 cells per perturbation and 3,000 control cells are kept (seeded,
+  `scripts/prepare.py`) to bound memory on a laptop; `scale` now works in place for the same
+  reason (same arithmetic, same results). The labels are read as `<gene>` for a single and
+  `<gene>_<gene>` for a double perturbation (`separator` in config/config.yaml); this naming
+  is assumed from scPerturb and is checked by the scripts, which count the targets found
+  among the measured genes.
+- 2026-12-03: perturbation strength is the E-distance (scPerturb's definition, squared
+  Euclidean distance, unbiased within-group term) in closed form. The question asked of PCA
+  is whether the E-distance on the first n PCs ranks perturbations as the E-distance on all
+  selected genes does (Spearman correlation). scperturb's own function on the same PCs is
+  run as a check of the implementation.
+- 2026-12-03: perturbation detection follows Mixscape in PCA space (local control from the
+  20 nearest control cells, LDA with out-of-fold scores, two-component Gaussian mixture).
+  Mixscape (R) is not run. Validation without labels: the target gene's own term is removed
+  from the PCs, and the score is then checked against the target gene's expression
+  (AUROC for "above the 95th percentile of controls"). A null in which control cells pose
+  as guide cells must give a separability near 0.5.
+- 2026-12-03: perturbation prediction uses the linear model of Ahlmann-Eltze et al. 2025
+  (PCA embedding of genes from the training changes, ridge regression). Unseen singles by
+  5-fold cross-validation over perturbations, against no change and the mean training
+  change; doubles from a model trained on all singles (targets' embeddings added), against
+  no change and the sum of the two observed single changes. Deep-learning models are not
+  run. The evaluation leaves out the perturbation's own targets.
+- 2026-12-03: the stage-2 code was tested on a simulated CRISPR activation screen. There
+  the closed-form E-distance and scperturb's agreed to a relative difference of at most
+  5e-6 (float32 PCs), and the null detection gave a separability of 0.50.
 
