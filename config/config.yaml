@@ -39,8 +39,12 @@ pca:
   n_components: 50     # PCs computed once; the tasks use the first n of them
 
 # The sensitivity question: how do the results depend on these choices?
-# Every task runs at every combination; `headline` is the one reported first.
-n_top_genes: [1000, 2000, 4000]   # highly variable genes kept for PCA
+# Every task runs at every number of PCs and every seed. The numbers of
+# variable genes in `n_top_genes` run only with `--config grid=full`
+# (`pixi run sensitivity`); by default (`pixi run reproduce`, kept under ten
+# minutes) only the headline number runs. `headline` is reported first.
+grid: headline                    # headline | full
+n_top_genes: [1000, 2000, 4000]   # highly variable genes kept for PCA (full grid)
 n_pcs: [10, 20, 30, 50]           # none may exceed pca.n_components
 seeds: [0, 1, 2, 3, 4]            # for the steps that start from random values
 headline:
