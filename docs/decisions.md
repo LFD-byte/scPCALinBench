@@ -18,3 +18,42 @@
   when the baseline is compared with Scanpy.
 - 2026-11-29: PCA uses the exact SVD, which has no random start. Large datasets will need
   the randomized solver with a fixed seed.
+- 2026-12-02: the seven tasks are built in three stages, one branch and pull request each:
+  the pancreas tasks (clustering, label transfer, batch correction), the perturbation tasks
+  (Norman 2019), then denoising.
+- 2026-12-02: "reference tool" means a tool that runs in the Python environment: Scanpy
+  (kNN graph and Leiden, `ingest`, ComBat) and harmonypy. Seurat, Symphony, ALRA and
+  Mixscape are R packages and are not run; their tasks are scored against annotated cell
+  types or held-out values instead. Adding R would allow a direct comparison at the price of
+  a second language in the environment and in the Reproduce check.
+- 2026-12-02: clustering is scored against the annotated cell types of the pancreas data.
+  The baselines are given the number of annotated cell types; Leiden chooses the number of
+  clusters itself at Scanpy's default resolution. PBMC 3k has no annotation, so it is scored
+  with the silhouette width only.
+- 2026-12-02: label transfer holds out one sequencing technology at a time as the query.
+  Variable genes, scaling, PCA and classifier are learned from the reference only.
+- 2026-12-02: the batch-correction metrics are written out in `scripts/sclinbench.py`
+  (batch entropy and label purity among nearest neighbours, ARI of k-means clusters) rather
+  than taken from the scib package, to keep the environment small. Batch entropy cannot
+  reach 1 when the technologies differ in size or in cell-type composition.
+- 2026-12-02: the batch-correction baselines are a regression on batch for every PC
+  (`pca_regress`) and a short NumPy version of the Harmony algorithm (`pca_cluster_linear`:
+  soft clusters that favour mixed batches, then a ridge regression on batch within each
+  cluster, with Harmony's default sigma, theta and ridge). A first version with hard k-means
+  clusters left batch-specific clusters uncorrected on simulated data and was dropped.
+- 2026-12-02: Scanpy `ingest` runs with one seed (`ingest_seeds`), because every run builds
+  a new neighbour index and the task already repeats over all query technologies.
+- 2026-12-02: every task runs at each combination of 1,000, 2,000 and 4,000 variable genes
+  and 10, 20, 30 and 50 PCs, with five seeds for the steps that start from random values.
+  The headline numbers are 2,000 genes and 30 PCs, chosen before any real result was seen.
+- 2026-12-02: baselines and reference tools use the same variable genes (largest variance
+  of the log-normalised values) and the same PCs where the tool takes PCs as input, so that
+  a difference in the scores comes from the method after the PCA.
+- 2026-12-02: processed data are `.h5ad` files. The scripts read `config/config.yaml`
+  themselves, and the file is an input of every workflow rule, so a changed setting reruns
+  the steps that read it.
+- 2026-12-02: PCA uses the exact covariance solver of scikit-learn, which has no random
+  start. This replaces the note of 2026-11-29 about a randomized solver.
+- 2026-12-02: the code of this stage was developed and tested on simulated data, because
+  the data hosts could not be reached from the development workspace. All reported numbers
+  come from `pixi run reproduce` on the real data.
