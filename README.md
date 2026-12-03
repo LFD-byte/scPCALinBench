@@ -50,9 +50,11 @@ git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
 pixi run reproduce
 ```
 
-`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads the raw data and verifies their checksums, runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s on the author's MacBook Pro (Pixi's package cache already filled), of which 5 min 2 s for the workflow (`snakemake --cores 4`).
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads the raw data and verifies their checksums, runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s, of which 5 min 2 s for the workflow (`snakemake --cores 4`), and gave the same metrics, row for row, as the author's working copy.
 
-`pixi run sensitivity` adds the other numbers of variable genes (1,000 and 4,000) to every task; the full grid took 13 min 14 s for the workflow alone. Two runs of the full grid gave identical metrics (5,544 rows).
+**Hardware of these timings:** MacBook Pro 14-inch, Apple M5 Pro, 24 GB memory, macOS Tahoe 26.7.2; Pixi's package cache was already filled, so a first installation takes longer.
+
+`pixi run sensitivity` adds the other numbers of variable genes (1,000 and 4,000) to every task; the full grid took 13 min 14 s for the workflow alone on the same machine. Two runs of the full grid gave identical metrics (5,544 rows).
 
 **Outputs:** `results/metrics.tsv` (one row per task, dataset, method, setting, seed and metric), one folder per task in `results/`, logs in `results/logs/`, and the report.
 
