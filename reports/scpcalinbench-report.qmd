@@ -301,12 +301,15 @@ without a ground truth, a tenth of the non-zero values of PBMC 3k is hidden
 first k principal components; `pca_alra` adds the steps of ALRA
 [@linderman2022], which sets values below a per-gene threshold back to 0 so
 that genes a cell does not express stay at zero. The masked matrix itself is
-the control.
+the control. Most zeros in these data are dropouts that imputation is meant to
+fill, so the share of all zeros kept is low by design; whether biological
+zeros survive is measured on genes that are silent in one cluster of cells but
+expressed in another.
 
 ```{python}
 #| label: tbl-denoising
-#| tbl-cap: "Recovery of hidden values in PBMC 3k at the headline settings (rank = number of PCs), mean and standard deviation over five random maskings. Correlation and RMSE at the hidden entries; zeros kept: share of the entries that were 0 before masking that stay below the zero tolerance."
-headline("denoising", "pbmc3k", ["masked_pearson", "masked_rmse", "zeros_kept"])
+#| tbl-cap: "Recovery of hidden values in PBMC 3k at the headline settings (rank = number of PCs), mean and standard deviation over five random maskings. Correlation and RMSE at the hidden entries. Zeros kept: share of the entries that were 0 before masking that stay below the zero tolerance, over all zeros (mostly dropouts, which imputation should fill) and over likely biological zeros (genes silent in a cluster of cells but expressed in another), which it should keep."
+headline("denoising", "pbmc3k", ["masked_pearson", "masked_rmse", "zeros_kept", "biological_zeros_kept"])
 ```
 
 ## Do the answers depend on the settings?

@@ -103,3 +103,7 @@ tasks:
     mask_fraction: 0.1         # share of non-zero values hidden and then recovered
     alra_quantile: 0.001       # ALRA's threshold quantile (its default)
     zero_tolerance: 0.1        # a filled-in value below this counts as zero
+    biological_zeros:          # likely biological zeros (scripts/denoise.py)
+      n_clusters: 8            # k-means clusters of cells
+      silent_max: 0.01         # gene detected in under 1% of a cluster's cells ...
+      expressed_min: 0.30      # ... and in at least 30% of another cluster's cells
