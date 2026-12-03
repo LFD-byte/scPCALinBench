@@ -26,14 +26,14 @@ Across standard single-cell tasks, how much of the performance of specialised an
 
 ## Results in brief
 
-Headline settings: 2,000 variable genes, 30 PCs (rank 30 for denoising), mean over five seeds. Every number comes from `results/metrics.tsv` and is recomputed by the report.
+Headline settings: 2,000 variable genes, 30 PCs (rank 30 for denoising), mean over five seeds; these are the settings `pixi run reproduce` runs. Every number comes from `results/metrics.tsv` and is recomputed by the report.
 
 | Task | Metric | PCA + linear baseline | Compared with |
 |---|---|---|---|
 | Clustering (pancreas, batch-corrected PCs, 14 clusters) | ARI | 0.459 (Gaussian mixture) | 0.669 (Leiden, same number of clusters) |
 | Label transfer (pancreas, each technology held out) | macro-F1 | 0.772 (logistic regression) | 0.603 (Scanpy `ingest`) |
 | Batch correction (pancreas) | batch entropy | 0.393 (Harmony's algorithm in NumPy) | 0.435 (harmonypy), 0.271 (ComBat) |
-| Perturbation strength (236 perturbations) | Spearman with all-gene E-distance | 0.98 to 0.996 over all settings | – |
+| Perturbation strength (236 perturbations) | Spearman with all-gene E-distance | 0.98 to 0.996 over 10 to 50 PCs | – |
 | Perturbation detection (102 single perturbations) | separability AUROC | 0.814 | 0.497 (null) |
 | Perturbation prediction, unseen singles | Pearson of expression change | 0.494 (ridge) | 0.491 (mean change) |
 | Perturbation prediction, doubles | Pearson of expression change | 0.680 (ridge) | 0.833 (additive) |
@@ -50,7 +50,9 @@ git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
 pixi run reproduce
 ```
 
-`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads the raw data and verifies their checksums, runs the Snakemake workflow (settings in `config/config.yaml`) and renders the report `reports/scpcalinbench-report.html`. After the download, the workflow (56 steps, `snakemake --cores 4`) took 13 min 14 s on the author's MacBook Pro. Two full runs gave identical metrics (5,544 rows).
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads the raw data and verifies their checksums, runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s on the author's MacBook Pro (Pixi's package cache already filled), of which 5 min 2 s for the workflow (`snakemake --cores 4`).
+
+`pixi run sensitivity` adds the other numbers of variable genes (1,000 and 4,000) to every task; the full grid took 13 min 14 s for the workflow alone. Two runs of the full grid gave identical metrics (5,544 rows).
 
 **Outputs:** `results/metrics.tsv` (one row per task, dataset, method, setting, seed and metric), one folder per task in `results/`, logs in `results/logs/`, and the report.
 
