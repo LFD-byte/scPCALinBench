@@ -38,6 +38,7 @@ Headline settings: 2,000 variable genes, 30 PCs (rank 30 for denoising), mean ov
 | Perturbation prediction, unseen singles | Pearson of expression change | 0.494 (ridge) | 0.491 (mean change) |
 | Perturbation prediction, doubles | Pearson of expression change | 0.680 (ridge) | 0.833 (additive) |
 | Denoising (PBMC 3k, 10% of values hidden) | Pearson at hidden values | 0.702 (low rank), 0.528 (ALRA steps) | – (masked data) |
+| Denoising, likely biological zeros | share kept at zero | 0.79 (low rank), 0.92 (ALRA steps) | 1 (masked data) |
 
 The answer depends on the task: the linear baselines win label transfer, come close on batch correction, keep the ranking of perturbation strength almost exactly and match the mean-change baseline for unseen perturbations; Leiden clustering and the additive model for double perturbations do clearly better.
 

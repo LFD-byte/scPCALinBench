@@ -124,4 +124,21 @@
   tolerance here, well short of what its authors report; whether this comes from the
   simplified masking, the rank not being chosen automatically, or the implementation has not
   been checked.
+- 2026-12-03: shuffled-label checks on the real pancreas data (2,000 genes, 30 PCs, seed 0):
+  the ARI of k-means and Gaussian-mixture clusters against shuffled cell-type labels was at
+  most 0.0013 in absolute value (against 0.30 to 0.50 with the true labels), and logistic
+  regression trained on shuffled reference labels reached a macro-F1 of 0.05 against 0.77.
+  Run as a one-off check in the development workspace (cloud, other library builds than
+  pixi.lock), where the macro-F1 of some query technologies differed from the pipeline's by
+  up to 0.03: exact numbers are tied to the locked environment.
+- 2026-12-03: ALRA's low share of zeros kept was investigated on the real PBMC 3k data
+  (seed 0). The NumPy steps match the authors' code as wrapped in SeuratWrappers (threshold,
+  rescaling, negatives, restoring observed values). Running ALRA on all genes instead of the
+  2,000 variable ones, or at its own automatic rank (22 on the variable genes, 26 on all
+  genes), changed little. The cause is the metric: 72% of the entries of the variable genes
+  are zero, nearly all of them dropouts that ALRA is meant to fill. On likely biological
+  zeros (a gene detected in under 1% of a k-means cluster's cells and in at least 30% of
+  another's; 0.7% of all zeros), ALRA kept 92% at rank 30 against 79% for the plain low-rank
+  reconstruction (means over the five maskings of the pipeline). `biological_zeros_kept` is
+  now reported next to `zeros_kept`.
 
