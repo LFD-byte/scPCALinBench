@@ -7,7 +7,7 @@ authors = ["Huifa Li <huifa.li@mbzuai.ac.ae>"]
 channels = ["conda-forge", "bioconda"]
 # Linux and macOS only: the workflow is not tested on Windows (use WSL2 there).
 platforms = ["linux-64", "osx-arm64", "osx-64"]
-version = "0.1.0"
+version = "1.0.0"
 
 [dependencies]
 python = "3.13.*"
@@ -34,7 +34,7 @@ download = { cmd = "python scripts/download_data.py", description = "Download th
 record-checksums = { cmd = "python scripts/download_data.py --record", description = "First use of a data source: download it and add its sha256 sums to metadata/checksums.sha256" }
 run-snakemake = { cmd = "snakemake --cores 4", depends-on = ["download"], description = "Run the workflow with Snakemake (headline number of variable genes)" }
 report = { cmd = "quarto render reports/scpcalinbench-report.qmd", depends-on = ["run-snakemake"], description = "Render the Quarto report" }
-rulegraph = { cmd = "snakemake --rulegraph | dot -Tsvg > docs/rulegraph.svg", description = "Draw the workflow's rule graph" }
+rulegraph = { cmd = "dot -c && snakemake --rulegraph > docs/rulegraph.dot && dot -Tsvg docs/rulegraph.dot > docs/rulegraph.svg", description = "Write the workflow's rule graph as DOT and SVG" }
 # `reproduce` rebuilds every result from the raw data with one command (under ten minutes).
 reproduce = [{ task = "report" }]
 # `sensitivity` adds every number of variable genes in config/config.yaml (the full grid took about 13 minutes on the author's MacBook Pro).

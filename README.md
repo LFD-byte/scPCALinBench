@@ -69,6 +69,10 @@ pixi run reproduce
 
 All data are public and third-party; none is stored in Git. `pixi run download` fetches the files listed in `metadata/sources.tsv`, verifies their checksums and makes them read-only. Details: `metadata/README.md`.
 
+## Data availability
+
+All three datasets analysed here are publicly available under CC BY 4.0 from the sources and identifiers in the table above; their download URLs and checksums are in `metadata/sources.tsv` and `metadata/checksums.sha256`. No new data were generated. Processed data, metric tables, figures and the HTML report are not stored in Git; `pixi run reproduce` regenerates all of them from the raw files. The code is in this repository and in the tagged release cited below.
+
 ## Repository contents
 
 `config/` settings · `scripts/` one script per step, baselines and `ref_*.py` reference tools · `workflow/Snakefile` · `reports/` Quarto report · `metadata/` sources and checksums · `docs/` folder guide (`structure.md`) and decision log (`decisions.md`) · `containers/` Docker and Apptainer · `.github/workflows/` the reproduce check.

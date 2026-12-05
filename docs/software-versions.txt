@@ -1,0 +1,19 @@
+Name           Version  Build                     Size  Kind   Source
+anndata        0.13.4   pyhd8ed1ab_0        144.02 KiB  conda  https://conda.anaconda.org/conda-forge
+graphviz       14.1.2   hec8c438_0            2.12 MiB  conda  https://conda.anaconda.org/conda-forge
+harmonypy      2.1.0    py313hfc44154_0     186.55 KiB  conda  https://conda.anaconda.org/bioconda
+ipykernel      7.4.0    pyhdba7688_0        139.66 KiB  conda  https://conda.anaconda.org/conda-forge
+jupyterlab     4.6.6    pyhd8ed1ab_0         12.68 MiB  conda  https://conda.anaconda.org/conda-forge
+leidenalg      0.12.0   py313hb6048c5_1      96.20 KiB  conda  https://conda.anaconda.org/conda-forge
+matplotlib     3.11.2   py313h8db8848_1      14.64 KiB  conda  https://conda.anaconda.org/conda-forge
+numpy          2.5.5    py313hee60bf7_1       6.89 MiB  conda  https://conda.anaconda.org/conda-forge
+pandas         2.3.3    py313h7d16b84_2      13.26 MiB  conda  https://conda.anaconda.org/conda-forge
+python         3.13.18  h7ab1b9b_101_cp313   11.44 MiB  conda  https://conda.anaconda.org/conda-forge
+python-igraph  1.0.0    py313h906684e_2     681.06 KiB  conda  https://conda.anaconda.org/conda-forge
+pyyaml         6.0.3    py313h0984dbd_4     199.48 KiB  conda  https://conda.anaconda.org/conda-forge
+quarto         1.11.9   h067315b_0           23.62 MiB  conda  https://conda.anaconda.org/conda-forge
+scanpy         1.13.0   pyhd8ed1ab_0          1.77 MiB  conda  https://conda.anaconda.org/conda-forge
+scikit-learn   1.9.1    np2py313h5f8ca6b_1    9.14 MiB  conda  https://conda.anaconda.org/conda-forge
+scipy          1.18.1   py313h0a4a35f_4      13.96 MiB  conda  https://conda.anaconda.org/conda-forge
+scperturb      0.1.0                         24.12 KiB  pypi   https://pypi.org/simple
+snakemake      9.27.2   hdfd78af_0           11.07 KiB  conda  https://conda.anaconda.org/bioconda

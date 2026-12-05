@@ -10,8 +10,8 @@ authors:
     orcid: "https://orcid.org/0009-0009-5806-385X"
 repository-code: "https://github.com/LFD-byte/scPCALinBench"
 license: MIT
-version: 0.1.0
-date-released: "2026-11-29"
+version: 1.0.0
+date-released: "2026-12-06"
 keywords:
   - reproducibility
   - single-cell
