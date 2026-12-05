@@ -11,9 +11,9 @@
 #
 # Build from the project folder (lesson 08):
 #   docker build --platform linux/amd64 -f containers/Dockerfile \
-#     --build-arg ENV_NAME=default -t scpcalinbench:0.1.0 .
+#     --build-arg ENV_NAME=default -t scpcalinbench:1.0.0 .
 # Run a command with the project folder mounted at /work:
-#   docker run --rm -v "$PWD":/work -w /work scpcalinbench:0.1.0 python --version
+#   docker run --rm -v "$PWD":/work -w /work scpcalinbench:1.0.0 python --version
 
 ARG PIXI_VERSION=0.83.0
 
