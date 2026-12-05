@@ -1,4 +1,4 @@
 name	url	md5	unpack	dest	identifier	license
 pbmc3k	https://cf.10xgenomics.com/samples/cell/pbmc3k/pbmc3k_filtered_gene_bc_matrices.tar.gz		tar	data/raw/pbmc3k	https://www.10xgenomics.com/datasets/3-k-pbm-cs-from-a-healthy-donor-1-standard-1-1-0	CC BY 4.0
-pancreas	https://figshare.com/ndownloader/files/24539828	5aa155652b998c90395a0c9bd731b4b3	none	data/raw/pancreas/human_pancreas_norm_complexBatch.h5ad	doi:10.6084/m9.figshare.12420968	CC BY 4.0
+pancreas	https://ndownloader.figshare.com/files/24539828	5aa155652b998c90395a0c9bd731b4b3	none	data/raw/pancreas/human_pancreas_norm_complexBatch.h5ad	doi:10.6084/m9.figshare.12420968	CC BY 4.0
 norman2019	https://zenodo.org/records/13350497/files/NormanWeissman2019_filtered.h5ad	c870e6967d91c017d9da827bab183cd6	none	data/raw/norman2019/NormanWeissman2019_filtered.h5ad	doi:10.5281/zenodo.13350497	CC BY 4.0
