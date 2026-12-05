@@ -94,3 +94,8 @@ tasks:
     min_cells: 50
     cv_folds: 5                # folds over single perturbations
     ridge: 0.1                 # ridge penalty of the linear model
+  denoising:
+    datasets: [pbmc3k]
+    mask_fraction: 0.1         # share of non-zero values hidden and then recovered
+    alra_quantile: 0.001       # ALRA's threshold quantile (its default)
+    zero_tolerance: 0.1        # a filled-in value below this counts as zero

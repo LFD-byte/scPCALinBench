@@ -286,18 +286,40 @@ pd.concat({subset: headline("perturbation_prediction", "norman2019", ["pearson_d
            for subset in ["singles", "doubles"]}, names=["held out"])
 ```
 
+## Denoising
+
+Single-cell counts miss many expressed genes ("dropouts"). A low-rank
+reconstruction fills them in (`scripts/denoise.py`). To score it on real data
+without a ground truth, a tenth of the non-zero values of PBMC 3k is hidden
+(set to 0) and each method is asked to recover them. `pca_lowrank` keeps the
+first k principal components; `pca_alra` adds the steps of ALRA
+[@linderman2022], which sets values below a per-gene threshold back to 0 so
+that genes a cell does not express stay at zero. The masked matrix itself is
+the control.
+
+```{python}
+#| label: tbl-denoising
+#| tbl-cap: "Recovery of hidden values in PBMC 3k at the headline settings (rank = number of PCs), mean and standard deviation over five random maskings. Correlation and RMSE at the hidden entries; zeros kept: share of the entries that were 0 before masking that stay below the zero tolerance."
+headline("denoising", "pbmc3k", ["masked_pearson", "masked_rmse", "zeros_kept"])
+```
+
 ## Do the answers depend on the settings?
 
 ```{python}
 #| label: fig-sensitivity
-#| fig-cap: "Main metric of each task against the number of principal components, for every method (colour) and number of variable genes (dotted: 1,000; solid: 2,000; dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies. Clustering is shown on the batch-corrected PCs."
-#| fig-alt: "Four line charts side by side sharing the x axis, number of principal components (10, 20, 30, 50). Panels: clustering ARI, label transfer macro-F1, batch entropy and label purity after batch correction. Each panel has one coloured line per method and one line style per number of variable genes."
-panels = [("clustering", "ari", "Clustering (corrected PCs): ARI"), ("label_transfer", "macro_f1", "Label transfer: macro-F1"),
-          ("batch_correction", "batch_entropy", "Batch correction: batch entropy"),
-          ("batch_correction", "label_purity", "Batch correction: label purity")]
-fig, axes = plt.subplots(1, 4, figsize=(15, 3.8), sharex=True)
-for ax, (task, name, title) in zip(axes, panels):
-    sensitivity(task, "pancreas", name, ax, subset="corrected" if task == "clustering" else None)
+#| fig-cap: "Main metric of each task against the number of principal components (for denoising: the rank), for every method (colour) and number of variable genes (dotted: 1,000; solid: 2,000; dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies. Clustering is shown on the batch-corrected PCs, prediction on held-out double perturbations."
+#| fig-alt: "Eight line charts in two rows of four, each with the number of principal components (10, 20, 30, 50) on the x axis. Top row: clustering ARI, label transfer macro-F1, batch entropy and label purity after batch correction. Bottom row: perturbation strength rank agreement, perturbation detection separability, prediction correlation for double perturbations, denoising correlation at hidden values. Each panel has one coloured line per method and one line style per number of variable genes."
+panels = [("clustering", "pancreas", "ari", "Clustering (corrected PCs): ARI", "corrected"),
+          ("label_transfer", "pancreas", "macro_f1", "Label transfer: macro-F1", None),
+          ("batch_correction", "pancreas", "batch_entropy", "Batch correction: batch entropy", None),
+          ("batch_correction", "pancreas", "label_purity", "Batch correction: label purity", None),
+          ("perturbation_strength", "norman2019", "spearman_vs_genes", "Strength: rank agreement with all genes", None),
+          ("perturbation_detection", "norman2019", "separability_auc", "Detection: separability (AUROC)", None),
+          ("perturbation_prediction", "norman2019", "pearson_delta", "Prediction (doubles): Pearson", "doubles"),
+          ("denoising", "pbmc3k", "masked_pearson", "Denoising: Pearson at hidden values", None)]
+fig, axes = plt.subplots(2, 4, figsize=(15, 7.4), sharex=True)
+for ax, (task, dataset, name, title, subset) in zip(axes.ravel(), panels):
+    sensitivity(task, dataset, name, ax, subset=subset)
     ax.set_title(title, fontsize=10)
     ax.legend(frameon=False, fontsize=7)
 fig.tight_layout()
