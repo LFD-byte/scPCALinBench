@@ -39,6 +39,7 @@ config = yaml.safe_load(open("config/config.yaml"))
 sources = pd.read_csv("metadata/sources.tsv", sep="\t").set_index("name").loc[config["sources"]].reset_index()
 metrics = pd.read_csv("results/metrics.tsv", sep="\t")
 HVG, PCS = config["headline"]["n_top_genes"], config["headline"]["n_pcs"]
+GENES_RUN = sorted(metrics["n_top_genes"].unique())  # 1 value by default, 3 with `pixi run sensitivity`
 KINDS = {"baseline": "PCA + linear baseline", "reference": "reference tool", "control": "control"}
 
 
@@ -70,6 +71,9 @@ def gap(task, dataset, name, subset=None, references=None):
     return best["baseline"] - best["reference"]
 
 
+LINE_STYLES = {1000: ":", 2000: "-", 4000: "--"}
+
+
 def sensitivity(task, dataset, name, ax, subset=None):
     """Mean of one metric against the number of PCs; one line per method and
     number of variable genes."""
@@ -77,10 +81,9 @@ def sensitivity(task, dataset, name, ax, subset=None):
     rows = rows[rows["metric"] == name]
     mean = rows.groupby(["kind", "method", "n_top_genes", "n_pcs"])["value"].mean().reset_index()
     colours = dict(zip(sorted(mean["method"].unique()), plt.cm.tab10.colors))
-    styles = dict(zip(sorted(mean["n_top_genes"].unique()), [":", "-", "--", "-."]))
     for (method, hvg), line in mean.groupby(["method", "n_top_genes"]):
         # the legend names each method once, at the headline number of genes
-        ax.plot(line["n_pcs"], line["value"], color=colours[method], linestyle=styles[hvg], marker="o", markersize=3,
+        ax.plot(line["n_pcs"], line["value"], color=colours[method], linestyle=LINE_STYLES.get(hvg, "-."), marker="o", markersize=3,
                 label=method if hvg == HVG else None)
     ax.set_xlabel("Number of principal components")
     ax.set_xticks(sorted(mean["n_pcs"].unique()))
@@ -106,13 +109,16 @@ sources[["name", "identifier", "license"]]
 Each dataset is filtered, normalised to
 `{python} f"{config['preprocess']['target_sum']:,}"` counts per cell and
 log-transformed (`scripts/prepare.py`). The most variable genes are scaled and
-reduced by PCA (`scripts/pca.py`). Every task runs with
-`{python} ", ".join(f"{n:,}" for n in config["n_top_genes"])` variable genes,
-with the first `{python} ", ".join(map(str, config["n_pcs"]))` PCs, and, where
-a step starts from random values, with `{python} len(config["seeds"])` seeds.
+reduced by PCA (`scripts/pca.py`). In this run every task used
+`{python} ", ".join(f"{n:,}" for n in GENES_RUN)` variable genes,
+the first `{python} ", ".join(map(str, config["n_pcs"]))` PCs, and, where
+a step starts from random values, `{python} len(config["seeds"])` seeds.
+`pixi run reproduce` runs the headline number of genes only, to stay under ten
+minutes; `pixi run sensitivity` adds
+`{python} ", ".join(f"{n:,}" for n in config["n_top_genes"] if n != HVG)` genes.
 The tables below show the headline settings (`{python} f"{HVG:,}"` genes,
-`{python} PCS` PCs) as mean and standard deviation over seeds; the figures
-show all settings.
+`{python} PCS` PCs) as mean and standard deviation over seeds; the last figure
+shows every setting that was run.
 
 ```{python}
 #| label: fig-variance
@@ -307,7 +313,7 @@ headline("denoising", "pbmc3k", ["masked_pearson", "masked_rmse", "zeros_kept"])
 
 ```{python}
 #| label: fig-sensitivity
-#| fig-cap: "Main metric of each task against the number of principal components (for denoising: the rank), for every method (colour) and number of variable genes (dotted: 1,000; solid: 2,000; dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies. Clustering is shown on the batch-corrected PCs, prediction on held-out double perturbations."
+#| fig-cap: "Main metric of each task against the number of principal components (for denoising: the rank), for every method (colour) and number of variable genes (solid: 2,000; with `pixi run sensitivity` also dotted: 1,000 and dashed: 4,000). Values are means over seeds and, for label transfer, over query technologies. Clustering is shown on the batch-corrected PCs, prediction on held-out double perturbations."
 #| fig-alt: "Eight line charts in two rows of four, each with the number of principal components (10, 20, 30, 50) on the x axis. Top row: clustering ARI, label transfer macro-F1, batch entropy and label purity after batch correction. Bottom row: perturbation strength rank agreement, perturbation detection separability, prediction correlation for double perturbations, denoising correlation at hidden values. Each panel has one coloured line per method and one line style per number of variable genes."
 panels = [("clustering", "pancreas", "ari", "Clustering (corrected PCs): ARI", "corrected"),
           ("label_transfer", "pancreas", "macro_f1", "Label transfer: macro-F1", None),
