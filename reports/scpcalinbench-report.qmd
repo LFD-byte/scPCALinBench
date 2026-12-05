@@ -90,8 +90,9 @@ def sensitivity(task, dataset, name, ax, subset=None):
 ## Data
 
 The workflow uses `{python} len(sources)` data sources (@tbl-sources): the
-10x Genomics PBMC 3k dataset [@pbmc3k] and the human pancreas integration task
-of the scIB benchmark [@luecken2022]. Sources, licenses and checksums are in
+10x Genomics PBMC 3k dataset [@pbmc3k], the human pancreas integration task
+of the scIB benchmark [@luecken2022], and the CRISPR activation Perturb-seq
+screen of @norman2019 as harmonised by scPerturb [@peidli2024]. Sources, licenses and checksums are in
 `metadata/`.
 
 ```{python}
@@ -211,6 +212,78 @@ types apart (high label purity and ARI). The uncorrected PCs are the control.
 #| label: tbl-batch
 #| tbl-cap: "Batch correction of the pancreas data at the headline settings. Batch entropy: mixing of technologies among each cell's nearest neighbours (0 to 1). Label purity: share of nearest neighbours with the cell's own cell type. ARI: k-means clusters against the cell types."
 headline("batch_correction", "pancreas", ["batch_entropy", "label_purity", "ari_kmeans"])
+```
+
+## Perturbation strength
+
+How strongly does each perturbation of the Norman screen move the cells away
+from the control cells? The E-distance [@peidli2024] answers this for a group
+of cells in any space. The baseline computes it on the first PCs
+(`scripts/perturb_strength.py`); the question is whether the PCs keep the
+ranking of perturbations that all selected genes give. The reference is the
+scperturb package's own implementation on the same PCs
+(`scripts/ref_perturb_strength.py`): it computes the same quantity, so it
+checks the implementation rather than competing with it.
+
+```{python}
+#| label: tbl-strength
+#| tbl-cap: "Spearman correlation, across perturbations, between the E-distance on the first n PCs and on all selected genes; and the largest relative difference between scperturb's value and the baseline's for the same perturbation. Headline number of genes."
+rows = select("perturbation_strength", "norman2019")
+rows = rows[(rows["n_top_genes"] == HVG) & rows["metric"].isin(["spearman_vs_genes", "max_rel_diff_vs_baseline"])]
+rows.pivot_table(index=["method", "metric"], columns="n_pcs", values="value").map(lambda v: f"{v:.3g}")
+```
+
+```{python}
+#| label: fig-strength
+#| fig-cap: "E-distance to the control cells of every perturbation with enough cells: on the headline number of PCs (y axis) against on all selected genes (x axis). Both axes are logarithmic."
+#| fig-alt: "Scatter plot, one point per perturbation, of E-distance on the PCs against E-distance on all selected genes, both on logarithmic axes. The points follow a rising band."
+edist = pd.read_csv(f"results/perturbation_strength/norman2019_hvg{HVG}.edist.tsv", sep="\t")
+wide = edist.pivot(index="perturbation", columns="space", values="edist")
+fig, ax = plt.subplots(figsize=(4.8, 4.2))
+ax.scatter(wide["genes"], wide[f"pcs{PCS}"], s=10, color="#2a78d6", alpha=0.7)
+ax.set_xscale("log"); ax.set_yscale("log")
+ax.set_xlabel(f"E-distance, all {HVG:,} selected genes")
+ax.set_ylabel(f"E-distance, first {PCS} PCs")
+ax.grid(alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+## Perturbation detection
+
+Not every cell that received a guide is perturbed. Following Mixscape
+[@papalexi2021] in PCA space (`scripts/perturb_detect.py`): each cell's PCs
+minus those of its nearest control cells give its perturbation signature; a
+linear discriminant analysis, with out-of-fold scores, separates the cells
+with one guide from control cells; and a two-component Gaussian mixture on the
+scores calls responders. The target gene's own contribution is removed from
+the PCs first, so the call can be checked against the target gene's
+expression: in a CRISPR activation screen, cells with a high score should be
+those in which the target is up. Mixscape itself is an R package and is not
+run. The control method lets control cells pose as guide cells.
+
+```{python}
+#| label: tbl-detection
+#| tbl-cap: "Perturbation detection at the headline settings, mean over single-gene perturbations and seeds. Separability: AUROC of the score, guide against control cells (0.5 = none). Target AUROC: among guide cells, AUROC of the score for target expression above the 95th percentile of control cells. Target shift: mean log-normalised target expression, responders minus non-responders."
+headline("perturbation_detection", "norman2019", ["separability_auc", "target_auc", "target_shift", "responder_fraction"])
+```
+
+## Perturbation prediction
+
+Can the expression change of a perturbation that was never seen be
+predicted? The baseline is the linear model of @ahlmanneltze2025
+(`scripts/perturb_predict.py`): genes are embedded by PCA of the training
+changes, and a ridge regression maps a target gene's embedding to the
+change. Unseen single perturbations are held out by cross-validation; double
+perturbations are predicted from a model trained on all singles, by adding the
+two targets' embeddings. Deep-learning models are not run; @ahlmanneltze2025
+compare them with these baselines on this screen.
+
+```{python}
+#| label: tbl-prediction
+#| tbl-cap: "Prediction of held-out perturbations at the headline settings: Pearson correlation and RMSE between predicted and observed expression change over the selected genes, leaving out the targets. no_change has no correlation (a constant prediction). Mean over perturbations (and seeds, for singles)."
+pd.concat({subset: headline("perturbation_prediction", "norman2019", ["pearson_delta", "rmse"], subset=subset)
+           for subset in ["singles", "doubles"]}, names=["held out"])
 ```
 
 ## Do the answers depend on the settings?

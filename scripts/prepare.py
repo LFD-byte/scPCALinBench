@@ -26,8 +26,20 @@ def main():
 
     config = load_config(args.config)
     pre = config["preprocess"]
-    adata = read_dataset(config["datasets"][args.dataset])
+    settings = config["datasets"][args.dataset]
+    adata = read_dataset(settings)
     print(f"read {adata.n_obs} cells x {adata.n_vars} genes; annotations: {list(adata.obs.columns)}")
+
+    # Perturbation screens: keep at most `max_cells_per_group` cells of each
+    # perturbation and `max_control_cells` control cells (seeded), to bound memory.
+    if "perturbation" in adata.obs and settings.get("max_cells_per_group"):
+        rng = np.random.default_rng(config["seeds"][0])
+        keep = []
+        for label, cells in adata.obs.groupby("perturbation", observed=True).indices.items():
+            limit = settings["max_control_cells"] if label == settings["control"] else settings["max_cells_per_group"]
+            keep.append(np.sort(rng.choice(cells, size=limit, replace=False)) if len(cells) > limit else cells)
+        adata = adata[np.sort(np.concatenate(keep))].copy()
+        print(f"after subsampling: {adata.n_obs} cells in {adata.obs['perturbation'].nunique()} groups")
 
     adata = adata[adata.X.getnnz(axis=1) >= pre["min_genes"]].copy()
     adata = adata[:, adata.X.getnnz(axis=0) >= pre["min_cells"]].copy()
