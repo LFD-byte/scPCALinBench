@@ -83,4 +83,4 @@ Code: MIT (`LICENSE`). Report text and figures: CC BY 4.0. Third-party data keep
 
 ## Contact
 
-Questions and problems: open an issue on GitHub.
+Questions and problems: open an issue at <https://github.com/LFD-byte/scPCALinBench/issues>.
