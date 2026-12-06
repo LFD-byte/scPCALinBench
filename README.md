@@ -59,6 +59,16 @@ pixi run reproduce
 
 **Outputs:** `results/metrics.tsv` (one row per task, dataset, method, setting, seed and metric), one folder per task in `results/`, logs in `results/logs/`, and the report.
 
+**In a container:** the same software, built from `pixi.lock`, is published as a Docker image by the `Container` workflow, which also reruns the whole analysis inside the image before publishing it. With [Docker](https://docs.docker.com/get-docker/) instead of Pixi, from the project folder:
+
+```bash
+docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.0
+docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ghcr.io/lfd-byte/scpcalinbench:1.0.0 \
+  bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
+```
+
+A saved copy (`scpcalinbench_1.0.0.tar.gz`, for `docker load`) is attached to the v1.0.0 release; `containers/README.md` explains how to build the image yourself and how to use it with Apptainer.
+
 ## Data and licenses
 
 | Dataset | Used for | Identifier | License |
@@ -75,7 +85,7 @@ All three datasets analysed here are publicly available under CC BY 4.0 from the
 
 ## Repository contents
 
-`config/` settings · `scripts/` one script per step, baselines and `ref_*.py` reference tools · `workflow/Snakefile` · `reports/` Quarto report · `metadata/` sources and checksums · `docs/` folder guide (`structure.md`) and decision log (`decisions.md`) · `containers/` Docker and Apptainer · `.github/workflows/` the reproduce check.
+`config/` settings · `scripts/` one script per step, baselines and `ref_*.py` reference tools · `workflow/Snakefile` · `reports/` Quarto report · `metadata/` sources and checksums · `docs/` folder guide (`structure.md`) and decision log (`decisions.md`) · `containers/` Docker and Apptainer · `.github/workflows/` the reproduce check and the container build.
 
 ## Cite
 

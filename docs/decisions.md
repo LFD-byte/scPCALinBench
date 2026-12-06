@@ -142,3 +142,9 @@
   reconstruction (means over the five maskings of the pipeline). `biological_zeros_kept` is
   now reported next to `zeros_kept`.
 
+- 2026-12-06: the container image is built and published by a GitHub Actions workflow
+  (`Container`) rather than on the author's Mac: GitHub's machines are linux/amd64, the
+  platform the image targets, so no emulation is needed. Before publishing, the workflow
+  reruns the whole analysis inside the image, so the image is tested, not just built.
+  Images are published for release tags only; pull requests that change the recipe or the
+  environment build and test it without publishing.
