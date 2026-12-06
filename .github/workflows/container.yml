@@ -1,0 +1,108 @@
+# Container image built from pixi.lock (lesson 08): build it, run the whole
+# analysis inside it, then publish it to the GitHub Container Registry
+# (ghcr.io/lfd-byte/scpcalinbench) and attach a saved copy to the release.
+#
+# Runs when a release tag (v*) is pushed, by hand from the Actions page (Run
+# workflow; choose the tag to build), and as a test only (no publishing) on pull
+# requests that change the image's recipe or the environment.
+name: Container
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - containers/**
+      - pixi.toml
+      - pixi.lock
+      - .github/workflows/container.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch to build
+        default: v1.0.0
+
+permissions:
+  contents: write   # attach the saved image to the release
+  packages: write   # push the image to ghcr.io
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      IMAGE: ghcr.io/lfd-byte/scpcalinbench
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - name: Fresh clone of the version to build
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Version from pixi.toml
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pixi.toml)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building version $VERSION from ${{ inputs.ref || github.ref }}"
+
+      - name: Build the image from pixi.lock
+        run: |
+          docker build --platform linux/amd64 -f containers/Dockerfile \
+            --build-arg ENV_NAME=default \
+            --label org.opencontainers.image.source=https://github.com/LFD-byte/scPCALinBench \
+            --label org.opencontainers.image.version="$VERSION" \
+            -t scpcalinbench:"$VERSION" .
+          docker images scpcalinbench
+
+      - name: The tools run inside the image
+        run: |
+          docker run --rm scpcalinbench:"$VERSION" python --version
+          docker run --rm scpcalinbench:"$VERSION" snakemake --version
+          docker run --rm scpcalinbench:"$VERSION" quarto --version
+          docker run --rm scpcalinbench:"$VERSION" python -c "import scanpy, anndata, harmonypy, scperturb; print('scanpy', scanpy.__version__)"
+
+      - name: Rebuild every result inside the image
+        run: |
+          docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work \
+            scpcalinbench:"$VERSION" bash -c \
+            "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
+          wc -l results/metrics.tsv
+
+      - name: Committed files must not change when the analysis runs
+        run: git status --porcelain && git diff --exit-code
+
+      - name: Publish to the GitHub Container Registry
+        if: env.PUBLISH == 'true'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag scpcalinbench:"$VERSION" "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+          DIGEST=$(docker image inspect "$IMAGE:$VERSION" --format '{{index .RepoDigests 0}}')
+          echo "Image: \`$IMAGE:$VERSION\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Digest: \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "$DIGEST"
+
+      - name: Attach a saved copy of the image to the release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v$VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            docker save scpcalinbench:"$VERSION" | gzip > "scpcalinbench_$VERSION.tar.gz"
+            ls -lh "scpcalinbench_$VERSION.tar.gz"
+            gh release upload "$TAG" "scpcalinbench_$VERSION.tar.gz" --clobber
+          else
+            echo "No release $TAG yet: the saved image is not attached."
+          fi
+
+      - name: Keep the results for 7 days
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-container
+          path: |
+            results/
+            reports/*.html
+          if-no-files-found: ignore
+          retention-days: 7
