@@ -88,7 +88,7 @@ def verify(expected):
     return bad
 
 
-def download(url, dest, attempts=3):
+def download(url, dest, attempts=5):
     print(f"  downloading {url}", flush=True)
     request = urllib.request.Request(url, headers={"User-Agent": "curl/8 (scPCALinBench)"})
     for attempt in range(1, attempts + 1):
@@ -112,8 +112,10 @@ def download(url, dest, attempts=3):
         except (OSError, http.client.HTTPException) as err:  # network hiccup: wait and try again
             if attempt == attempts:
                 raise
-            print(f"  attempt {attempt} failed ({err}); retrying in {5 * attempt} s")
-            time.sleep(5 * attempt)
+            # Data repositories (Zenodo above all) sometimes stop answering for a few
+            # minutes: wait longer each time (30, 60, 90, 120 s) before giving up.
+            print(f"  attempt {attempt} failed ({err}); retrying in {30 * attempt} s", flush=True)
+            time.sleep(30 * attempt)
 
 
 def replace(path):
