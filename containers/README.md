@@ -15,15 +15,19 @@ Actions page), reruns the whole analysis inside it, then pushes it to
 `scpcalinbench_<version>.tar.gz` to the release. Its summary page records the
 image digest.
 
+| Version | Image digest |
+|---|---|
+| 1.0.0 | `sha256:bbdca660640f033424a18f77b0e986130ccaa60064d862300d82c1b66f2d679f` |
+
 ```bash
-docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.0
-docker run --rm ghcr.io/lfd-byte/scpcalinbench:1.0.0 python --version
+docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.1
+docker run --rm ghcr.io/lfd-byte/scpcalinbench:1.0.1 python --version
 ```
 
 From the saved copy instead of the registry:
 
 ```bash
-docker load < scpcalinbench_1.0.0.tar.gz
+docker load < scpcalinbench_1.0.1.tar.gz
 ```
 
 ## Build it yourself
@@ -32,8 +36,8 @@ From the project folder:
 
 ```bash
 docker build --platform linux/amd64 -f containers/Dockerfile \
-  --build-arg ENV_NAME=default -t scpcalinbench:1.0.0 .
-docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work scpcalinbench:1.0.0 \
+  --build-arg ENV_NAME=default -t scpcalinbench:1.0.1 .
+docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work scpcalinbench:1.0.1 \
   bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
 ```
 
@@ -43,6 +47,6 @@ emulation, which is slower than `pixi run reproduce`.
 ## Apptainer
 
 ```bash
-apptainer build containers/scpcalinbench.sif docker://ghcr.io/lfd-byte/scpcalinbench:1.0.0
+apptainer build containers/scpcalinbench.sif docker://ghcr.io/lfd-byte/scpcalinbench:1.0.1
 apptainer exec --bind "$PWD":/work --pwd /work containers/scpcalinbench.sif python --version
 ```

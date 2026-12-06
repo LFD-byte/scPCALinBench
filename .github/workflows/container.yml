@@ -20,7 +20,7 @@ on:
     inputs:
       ref:
         description: Tag or branch to build
-        default: v1.0.0
+        default: v1.0.1
 
 permissions:
   contents: write   # attach the saved image to the release
