@@ -9,9 +9,17 @@ authors:
     email: "huifa.li@mbzuai.ac.ae"
     orcid: "https://orcid.org/0009-0009-5806-385X"
 repository-code: "https://github.com/LFD-byte/scPCALinBench"
+doi: "10.5281/zenodo.24901212"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24901212"
+    description: "All versions (Zenodo concept DOI)"
+  - type: doi
+    value: "10.5281/zenodo.24901213"
+    description: "Version 1.0.1"
 license: MIT
 version: 1.0.1
-date-released: "2026-12-07"
+date-released: "2026-12-06"
 keywords:
   - reproducibility
   - single-cell
