@@ -1,5 +1,7 @@
 # scPCALinBench
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24901212.svg)](https://doi.org/10.5281/zenodo.24901212)
+
 **How far do PCA and a linear model go in single-cell analysis?** A reproducible benchmark of "PCA + linear model" baselines against published single-cell tools, on seven standard tasks.
 
 **Author:** Huifa Li (ORCID [0009-0009-5806-385X](https://orcid.org/0009-0009-5806-385X)) · CBIO7501 capstone · **Publication:** none yet
@@ -89,7 +91,7 @@ All three datasets analysed here are publicly available under CC BY 4.0 from the
 
 ## Cite
 
-See `CITATION.cff` (GitHub's "Cite this repository").
+Li, H. *scPCALinBench: PCA + linear model baselines for single-cell analysis* (software). Zenodo, doi:[10.5281/zenodo.24901212](https://doi.org/10.5281/zenodo.24901212). This DOI always points to the latest version; each release also has its own DOI on Zenodo (v1.0.1: [10.5281/zenodo.24901213](https://doi.org/10.5281/zenodo.24901213)). Full metadata in `CITATION.cff` (GitHub's "Cite this repository").
 
 ## Licenses
 
