@@ -62,12 +62,12 @@ pixi run reproduce
 **In a container:** the same software, built from `pixi.lock`, is published as a Docker image by the `Container` workflow, which also reruns the whole analysis inside the image before publishing it. With [Docker](https://docs.docker.com/get-docker/) instead of Pixi, from the project folder:
 
 ```bash
-docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.0
-docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ghcr.io/lfd-byte/scpcalinbench:1.0.0 \
+docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.1
+docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ghcr.io/lfd-byte/scpcalinbench:1.0.1 \
   bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
 ```
 
-A saved copy (`scpcalinbench_1.0.0.tar.gz`, for `docker load`) is attached to the v1.0.0 release; `containers/README.md` explains how to build the image yourself and how to use it with Apptainer.
+A saved copy (`scpcalinbench_1.0.1.tar.gz`, for `docker load`) is attached to the v1.0.1 release; `containers/README.md` explains how to build the image yourself and how to use it with Apptainer.
 
 ## Data and licenses
 
