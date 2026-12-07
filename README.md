@@ -53,7 +53,7 @@ git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
 pixi run reproduce
 ```
 
-`pixi run reproduce` installs the exact software versions in `pixi.lock`, downloads the raw data and verifies their checksums, runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s, of which 5 min 2 s for the workflow (`snakemake --cores 4`), and gave the same metrics, row for row, as the author's working copy.
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, then runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings: its first steps download the raw data and verify their checksums, one job per dataset, so the small datasets are analysed while the large one is still downloading and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s, of which 5 min 2 s for the workflow (`snakemake --cores 4`), and gave the same metrics, row for row, as the author's working copy.
 
 **Hardware of these timings:** MacBook Pro 14-inch, Apple M5 Pro, 24 GB memory, macOS Tahoe 26.7.2; Pixi's package cache was already filled, so a first installation takes longer.
 
@@ -66,7 +66,7 @@ pixi run reproduce
 ```bash
 docker pull ghcr.io/lfd-byte/scpcalinbench:1.0.1
 docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work ghcr.io/lfd-byte/scpcalinbench:1.0.1 \
-  bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
+  bash -c "snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
 ```
 
 A saved copy (`scpcalinbench_1.0.1.tar.gz`, for `docker load`) is attached to the v1.0.1 release; `containers/README.md` explains how to build the image yourself and how to use it with Apptainer.

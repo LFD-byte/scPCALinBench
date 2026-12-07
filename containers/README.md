@@ -38,7 +38,7 @@ From the project folder:
 docker build --platform linux/amd64 -f containers/Dockerfile \
   --build-arg ENV_NAME=default -t scpcalinbench:1.0.1 .
 docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work scpcalinbench:1.0.1 \
-  bash -c "python scripts/download_data.py && snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
+  bash -c "snakemake --cores 4 && quarto render reports/scpcalinbench-report.qmd"
 ```
 
 The image is for `linux/amd64`; on an Apple-silicon Mac Docker runs it through

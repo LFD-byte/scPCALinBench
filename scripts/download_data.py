@@ -6,7 +6,10 @@ Checks  metadata/checksums.sha256   sha256 of every raw file we keep
 Writes  data/raw/<dataset>/...      then makes the files read-only (raw data is never edited).
 
 Run it again at any time: files that are already present and correct are
-not downloaded again. Use --verify-only to check without downloading.
+not downloaded again. Use --verify-only to check without downloading, and
+--source NAME to handle one source only (the workflow runs one download job
+per source, so the analysis of the small datasets starts while a large one is
+still downloading).
 
 The first time a source is used, its sha256 sums are not known yet. Run
 `pixi run record-checksums` (this script with --record) once: it downloads
@@ -168,9 +171,14 @@ def main():
     parser.add_argument("--verify-only", action="store_true", help="only check the files")
     parser.add_argument("--record", action="store_true",
                         help="download sources that have no sha256 sums yet and record them")
+    parser.add_argument("--source", help="only this source (a name in metadata/sources.tsv)")
     args = parser.parse_args()
 
     sources = enabled_sources()
+    if args.source:
+        sources = [s for s in sources if s["name"] == args.source]
+        if not sources:
+            sys.exit(f"ERROR: {args.source} is not one of the sources in config/config.yaml")
     recorded = read_checksums()
     new = [s for s in sources if not any(belongs(name, s) for name in recorded)]
     (ROOT / "data").mkdir(exist_ok=True)

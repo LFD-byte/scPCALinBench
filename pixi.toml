@@ -32,13 +32,13 @@ harmonypy = ">=2.1.0,<3"
 check = { cmd = "python --version && quarto --version && snakemake --version", description = "Check that the tools work" }
 download = { cmd = "python scripts/download_data.py", description = "Download the raw data and verify checksums" }
 record-checksums = { cmd = "python scripts/download_data.py --record", description = "First use of a data source: download it and add its sha256 sums to metadata/checksums.sha256" }
-run-snakemake = { cmd = "snakemake --cores 4", depends-on = ["download"], description = "Run the workflow with Snakemake (headline number of variable genes)" }
+run-snakemake = { cmd = "snakemake --cores 4", description = "Download the raw data and run the workflow with Snakemake (headline number of variable genes)" }
 report = { cmd = "quarto render reports/scpcalinbench-report.qmd", depends-on = ["run-snakemake"], description = "Render the Quarto report" }
 rulegraph = { cmd = "dot -c && snakemake --rulegraph > docs/rulegraph.dot && dot -Tsvg docs/rulegraph.dot > docs/rulegraph.svg", description = "Write the workflow's rule graph as DOT and SVG" }
 # `reproduce` rebuilds every result from the raw data with one command (under ten minutes).
 reproduce = [{ task = "report" }]
 # `sensitivity` adds every number of variable genes in config/config.yaml (the full grid took about 13 minutes on the author's MacBook Pro).
-run-snakemake-full = { cmd = "snakemake --cores 4 --config grid=full", depends-on = ["download"], description = "Run the workflow over the full grid of settings" }
+run-snakemake-full = { cmd = "snakemake --cores 4 --config grid=full", description = "Run the workflow over the full grid of settings" }
 sensitivity = { cmd = "quarto render reports/scpcalinbench-report.qmd", depends-on = ["run-snakemake-full"], description = "Full grid of settings, then the report" }
 
 [pypi-dependencies]
