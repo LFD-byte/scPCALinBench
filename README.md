@@ -53,7 +53,7 @@ git clone https://github.com/LFD-byte/scPCALinBench.git && cd scPCALinBench
 pixi run reproduce
 ```
 
-`pixi run reproduce` installs the exact software versions in `pixi.lock`, then runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings: its first steps download the raw data and verify their checksums, one job per dataset, so the small datasets are analysed while the large one is still downloading and renders the report `reports/scpcalinbench-report.html`. From a fresh clone it took 7 min 2 s, of which 5 min 2 s for the workflow (`snakemake --cores 4`), and gave the same metrics, row for row, as the author's working copy.
+`pixi run reproduce` installs the exact software versions in `pixi.lock`, then runs the Snakemake workflow (settings in `config/config.yaml`) at the headline settings: its first steps download the raw data and verify their checksums, one job per dataset, so the small datasets are analysed while the large one is still downloading; it then renders the report `reports/scpcalinbench-report.html`. From a fresh clone, downloads included, it took 8 min 45 s on the author's MacBook Pro, and 7 min 23 s to 9 min 54 s on GitHub's Linux machines (the Reproduce check). Most of the variation comes from how fast Zenodo serves the 699 MB Norman 2019 file. Fresh-clone runs gave the same metrics, row for row, as the author's working copy.
 
 **Hardware of these timings:** MacBook Pro 14-inch, Apple M5 Pro, 24 GB memory, macOS Tahoe 26.7.2; Pixi's package cache was already filled, so a first installation takes longer.
 
