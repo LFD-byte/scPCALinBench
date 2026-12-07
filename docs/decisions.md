@@ -148,3 +148,11 @@
   reruns the whole analysis inside the image, so the image is tested, not just built.
   Images are published for release tags only; pull requests that change the recipe or the
   environment build and test it without publishing.
+- 2026-12-07: the downloads became the first steps of the Snakemake workflow, one job per
+  source (`download_<source>`, `scripts/download_data.py --source`), instead of a separate
+  task that ran before it. On GitHub's machines `pixi run reproduce` took 12 min, of which
+  about 5 min was the Norman 2019 file (699 MB from Zenodo) and 7 min the workflow; now the
+  pancreas and PBMC steps run while that file downloads. The checks are unchanged (provider
+  md5, sha256 of every file, read-only), and `pixi run download` still fetches everything
+  without running the analysis. The download jobs have no inputs, so editing metadata/
+  does not start a new download.

@@ -12,6 +12,8 @@
 # To add a task: write scripts/<task>.py (and scripts/ref_<task>.py), add its
 # settings to config/config.yaml and its rules and metrics files below.
 
+import csv
+
 CONFIG = "config/config.yaml"
 
 
@@ -43,11 +45,47 @@ wildcard_constraints:
     hvg=r"\d+",
 
 
-# The raw files come from `pixi run download`; the config file is an input of
-# every rule, so that a changed setting reruns the steps that read it.
+# ------------------------------------------------------------------ raw data
+# One download job per source (scripts/download_data.py --source NAME): the
+# small datasets are analysed while the large one (Norman 2019, about 700 MB
+# from Zenodo) is still downloading. The script skips files that are already
+# present with the right sha256, checks the provider's md5 and the sha256 of
+# every file, and makes the raw files read-only. The job has no inputs, so
+# editing metadata/ does not trigger a new download.
+with open("metadata/sources.tsv", newline="") as fh:
+    SOURCES = {row["name"]: row for row in csv.DictReader(fh, delimiter="\t")}
+RAW_FILES = [line.split(maxsplit=1)[1].strip().lstrip("*")
+             for line in open("metadata/checksums.sha256") if line.strip()]
+
+
+def raw_files(path):
+    """The checksummed raw files at `path` (one file, or every file in a folder)."""
+    path = path.rstrip("/")
+    files = [name for name in RAW_FILES if name == path or name.startswith(path + "/")]
+    if not files:
+        raise ValueError(f"no file of {path} in metadata/checksums.sha256: run `pixi run record-checksums`")
+    return files
+
+
+for source in config["sources"]:
+
+    rule:
+        name:
+            f"download_{source}"
+        output:
+            raw_files(SOURCES[source]["dest"]),
+        params:
+            source=source,
+        localrule: True
+        shell:
+            "python scripts/download_data.py --source {params.source}"
+
+
+# The config file is an input of every rule, so that a changed setting reruns
+# the steps that read it.
 rule prepare:
     input:
-        raw=lambda wildcards: config["datasets"][wildcards.dataset]["path"],
+        raw=lambda wildcards: raw_files(config["datasets"][wildcards.dataset]["path"]),
         config=CONFIG,
     output:
         "data/processed/{dataset}/lognorm.h5ad",
